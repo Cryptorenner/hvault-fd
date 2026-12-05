@@ -91,15 +91,15 @@
  },
  "scenarios": {
   "A0_control": {
-   "vsize": 1088,
+   "vsize": 1089,
    "fee": 3500,
-   "rate": 3.22,
+   "rate": 3.21,
    "accepted": true,
    "confirmations": 1,
    "witness_items": 31
   },
   "A_baseline": {
-   "vsize": 1088,
+   "vsize": 1089,
    "fee": 1100,
    "rate": 1.01,
    "accepted": false,
@@ -152,21 +152,21 @@
    "tampered_recipient": [
     "transaction failed",
     [
-     "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 01371dba0d4ee6895421cef84d30090a2c8a504a9249a461fd6d4cc8b3330a99 (wtxid 4f90355f0e73839570592118f73a7c3917ad7df3a5487d8869ec5b67cebf6309), spending 0ca37bea930a9756070c1f32b7982472d2ba1aec97ce6ef1327ffda81ab03e31:1",
+     "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of a9edbf955b50bca92bfe0a71d23145100812ecfbab2a1d0728749bd85f29f24f (wtxid d907d13a41f67313f903b034b823d772e8327f4ad6079588177b0a19dced998b), spending 9207c5b91666108fcd238a3c599c7e42709876bc4bf7e64c92d3dab6488312fe:1",
      "bad-txns-inputs-missingorspent"
     ]
    ],
    "index_out_of_range": [
     "transaction failed",
     [
-     "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation), input 0 of e2dbb086b444e763081864083aaf66af1a947c06b539c96370742d53d35cf2b2 (wtxid cab3f9f1bb2c62b9f12088f3d90331167bf54887567f8481e0769830eac9f40f), spending 0ca37bea930a9756070c1f32b7982472d2ba1aec97ce6ef1327ffda81ab03e31:1",
+     "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation), input 0 of 0ec7f7acffaca3ab2cf3df735e11029bcdc119d89d06292f3386017e2229a2ae (wtxid 611ca75cdf20b18eb11b546509e6bf331647983f14bb63a8f0d5e42705477ccf), spending 9207c5b91666108fcd238a3c599c7e42709876bc4bf7e64c92d3dab6488312fe:1",
      "bad-txns-inputs-missingorspent"
     ]
    ],
    "sigma_from_other_group": [
     "transaction failed",
     [
-     "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of e2dbb086b444e763081864083aaf66af1a947c06b539c96370742d53d35cf2b2 (wtxid 28de89a16984db1f9e0163f2443c722db2e89758e6f39fe272e934e6ff6da68f), spending 0ca37bea930a9756070c1f32b7982472d2ba1aec97ce6ef1327ffda81ab03e31:1",
+     "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of 0ec7f7acffaca3ab2cf3df735e11029bcdc119d89d06292f3386017e2229a2ae (wtxid ae3fdf7e85bf561ce1491a2ef52e1ed06dd25a18802a8b1a18ba0a3e8c24d3ae), spending 9207c5b91666108fcd238a3c599c7e42709876bc4bf7e64c92d3dab6488312fe:1",
      "bad-txns-inputs-missingorspent"
     ]
    ],
@@ -175,48 +175,158 @@
     []
    ]
   },
+  "E_fee_coins": {
+   "denominations": [
+    3000,
+    6000,
+    12000
+   ],
+   "coins_funded_as_p2wpkh_hash_only": true,
+   "parent_vsize": 1102,
+   "parent_fee": 0,
+   "package_msg_1": "success",
+   "package_in_mempool_1": true,
+   "child_vsize_one_coin": 135,
+   "child_vsize_two_coins": 203,
+   "vsize_per_extra_coin": 68,
+   "max_coins_in_truc_child": 13,
+   "child1_fee": 3000,
+   "pkg_rate_1": 2.43,
+   "snipe_with_stolen_coin_only": {
+    "allowed": false,
+    "reason": "insufficient fee",
+    "vsize": 94
+   },
+   "snipe_with_own_funds": {
+    "allowed": true,
+    "fee": 3800,
+    "vsize": 178,
+    "attacker_net_sats": -800
+   },
+   "after_snipe": {
+    "parent": true,
+    "child": false
+   },
+   "reattach_ms": 53,
+   "reattach_msg": "success",
+   "package_in_mempool_2": true,
+   "child2_fee": 6000,
+   "bump_child_fee": 18000,
+   "bump_by_adding_ok": true,
+   "pkg_rate_bump": 13.79,
+   "snipe_after_bump_stolen_coin_only": {
+    "allowed": false,
+    "reason": "insufficient fee",
+    "needed_more_than": 18000,
+    "coin_value": 6000
+   },
+   "parent_wtxid_unchanged": true,
+   "vault_grinds": 1,
+   "parent_confirmations": 1,
+   "child_confirmations": 1,
+   "revealed_keys_left_unspent": []
+  },
+  "F_hash_fee_inputs": {
+   "F2_vault_coin_child": {
+    "child_vsize": 1130,
+    "truc_child_limit": 1000,
+    "msg": "TRUC-violation, version=3 child tx caf7389a642713c0d05bca7265667a06736b79a4da512157863137aac5d17a96 (wtxid=b488cf9602ba9f7dc1384b7e787beb9d3bcf8856c9602d4c5c7e68e755e2894d) is too big: 1130 > 1000 virtual bytes",
+    "errors": [
+     "min relay fee not met, 0 < 2204",
+     "bad-txns-inputs-missingorspent"
+    ],
+    "in_mempool": false,
+    "vault_input_vsize": 1029
+   },
+   "F1_hashlock_coin": {
+    "child_vsize": 142,
+    "package_msg": "success",
+    "child_in_mempool": true,
+    "preimage_read_from_mempool": true,
+    "thief_needs_keys": false,
+    "thief_allowed": true,
+    "thief_reason": null,
+    "thief_gain_sats": 45957,
+    "after": {
+     "parent": true,
+     "child": false,
+     "thief": true
+    }
+   },
+   "parent_confirmations": 1,
+   "vault_grinds": 1
+  },
   "grinds": [
    {
     "tag": "A0",
-    "tries": 27926561,
-    "seconds": 4.86,
+    "tries": 1551085,
+    "seconds": 0.88,
     "outer_nonces_used": 1
    },
    {
     "tag": "A",
-    "tries": 489466,
-    "seconds": 0.48,
+    "tries": 29814115,
+    "seconds": 6.43,
     "outer_nonces_used": 1
    },
    {
     "tag": "B",
-    "tries": 35385110,
-    "seconds": 6.08,
+    "tries": 27917514,
+    "seconds": 5.81,
     "outer_nonces_used": 1
    },
    {
     "tag": "C",
-    "tries": 5479933,
-    "seconds": 1.28,
+    "tries": 5529929,
+    "seconds": 1.51,
     "outer_nonces_used": 1
    },
    {
     "tag": "D",
-    "tries": 2372179,
-    "seconds": 0.78,
+    "tries": 4094400,
+    "seconds": 1.23,
     "outer_nonces_used": 1
    },
    {
     "tag": "N",
-    "tries": 465151,
-    "seconds": 0.49,
+    "tries": 16851759,
+    "seconds": 3.66,
+    "outer_nonces_used": 1
+   },
+   {
+    "tag": "E",
+    "tries": 3542480,
+    "seconds": 1.2,
+    "outer_nonces_used": 1
+   },
+   {
+    "tag": "F",
+    "tries": 103725742,
+    "seconds": 21.71,
+    "outer_nonces_used": 1
+   },
+   {
+    "tag": "F2-child",
+    "tries": 68628214,
+    "seconds": 14.22,
     "outer_nonces_used": 1
    }
   ]
  },
+ "fee_coin_exposure": {
+  "model": "P(child unconfirmed after t min) = exp(-t/10)",
+  "source": "Babbush et al., arXiv:2603.28846: 18-23 min per key, 9-12 min with precomputation",
+  "p_unconfirmed": {
+   "9": 0.407,
+   "12": 0.301,
+   "18": 0.165,
+   "23": 0.1,
+   "60": 0.002
+  }
+ },
  "cost": {
-  "baseline_vsize": 1088,
+  "baseline_vsize": 1089,
   "fd_vsize": 1253,
-  "overhead_pct": 15.2
+  "overhead_pct": 15.1
  }
 }

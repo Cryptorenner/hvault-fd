@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reproduce all results. REGTEST ONLY: no mainnet, no real keys, no real coins.
-# Needs: Linux x86_64, python3 (stdlib only), gcc, curl. Optional: Pillow for docs/fd-flow.png.
+# Needs: Linux x86_64, python3 (stdlib only), gcc, curl.
 set -euo pipefail
 cd "$(dirname "$0")"
 V=32.1; F=bitcoin-$V-x86_64-linux-gnu.tar.gz
@@ -20,8 +20,8 @@ for i in $(seq 30); do "$BITCOIN_BIN/bitcoin-cli" -regtest -datadir="$DATADIR" g
 "$BITCOIN_BIN/bitcoin-cli" -regtest -datadir="$DATADIR" createwallet w >/dev/null
 (cd hvault && python3 scenarios.py) > results/scenarios.json
 python3 hvault/summarize.py
+python3 hvault/check.py
 echo "scenarios done: results/scenarios.json"
 # Optional, slow (expected ~13 min on 8 cores): benchmark at D=(57,59,59,59,59,59)
 if [ "${BENCH:-0}" = 1 ]; then (cd hvault && python3 bench_demo.py); fi
 python3 hvault/summarize.py
-python3 -c "import PIL" 2>/dev/null && python3 docs/make_diagram.py || true

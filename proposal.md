@@ -1,7 +1,7 @@
 # Fee-Decoupled Spends for Relayable Hash-Based Bitcoin Vaults
 
 **Draft for discussion. Not reviewed. Do not use with real funds.**
-Status: working draft v0.2, 5 December 2026 (v0.1 used a stand-in script; v0.2 uses a real hash-based vault). Author: CRYPTORENNER UG research draft (René Schönberger).
+Status: working draft v0.3, 5 December 2026 (v0.1 used a stand-in script; v0.2 uses a real hash-based vault; v0.3 adds fee-coin rules, section 3.1). Author: CRYPTORENNER UG research draft (René Schönberger).
 Type (if ever submitted as a BIP): Informational / wallet and policy convention. No consensus change.
 
 > Nobody outside the author has reviewed this text. Feedback, corrections and review are explicitly welcome.
@@ -17,7 +17,7 @@ published **exactly once**: a second witness for the same lock reveals more one-
 security. As a consequence the fee of a hash-vault spend is frozen at grind time and cannot be repaired by
 RBF. PQB additionally forbids CPFP because legacy-script txids are third-party malleable.
 
-PQSB-segwit is the first of these spends that relays under standard policy, inside a P2WSH output. We observe
+Of these, only PQSB-segwit spends relay under standard policy, inside a P2WSH output. We observe
 that this changes the fee problem: a SegWit spend has a non-malleable txid, so it can safely carry a
 Pay-to-Anchor (P2A, BIP 433) output in a TRUC (v3, BIP 431) transaction. We propose a convention in which the
 vault spend is ground **once, at zero fee**, with a P2A anchor, and all fee payment and fee bumping happens in an
@@ -73,7 +73,8 @@ A **fee child** C:
 
 1. has `nVersion = 3` and vsize at most 1,000 vB (TRUC child limit);
 2. spends the P2A output of T (empty witness) plus one or more ordinary fee inputs;
-3. is freely re-signable; fee bumping is done **only** by replacing C (RBF of the child), never T.
+3. is freely re-signable; fee bumping is done **only** by replacing C (RBF of the child), never T;
+4. should follow the fee-coin rules in section 3.1: fresh single-use coins, no change, bump by adding.
 
 **Broadcast.** Variant 2a: submit `[T, C]` as a package (`submitpackage`, 1-parent-1-child package relay).
 Variant 2b: T may be broadcast alone; C is added when needed.
@@ -102,10 +103,77 @@ These are open for discussion and untested.
 | TRUC size limits | PQSB-segwit spends measured at 1,060 and 1,120 vB on mainnet, bound 1,103 vB in the paper; TRUC parent limit is 10,000 vB. | [cited] PQSB docs; [cited] BIP 431 |
 | Txid malleability | SegWit txids exclude the witness, so a third party cannot change T's txid; C stays valid. | [verified] by construction of BIP 141; legacy excluded |
 | Anyone can spend the anchor | A stranger can attach a child, but under TRUC sibling eviction and RBF rules a replacement must pay more, so a stranger can only raise the package fee. | [cited] BIP 431/433 design; [assumption] no new pinning vector for this case |
-| Fee-input sniping (quantum) | C's fee input is an ordinary ECDSA input. A quantum attacker could derive its key and double-spend it, evicting C. Observed: T stayed in our node's mempool and confirmed after a new child was attached; in the keep-alive variant T stays relayable on its own. The attacker pays a higher fee each round. | [verified] on one regtest node; network behaviour [assumption] |
+| Fee-input sniping (quantum) | C's fee input is an ordinary ECDSA input. A quantum attacker could derive its key and double-spend it, evicting C. With the rules in 3.1 the snipe costs him more than C's whole fee and the owner re-attaches a new child to the same T. Not removed, only made small. | [verified] on one regtest node (scenarios C, E); network behaviour [assumption] |
 | Competing forged spend | A forger who finds T' must outbid T's package. With FD the owner can respond by bumping C; without FD the owner cannot respond at all. | [assumption] |
 | Pre-grinding | A zero-fee T can be ground days ahead (e.g. an emergency sweep to own cold storage) at a higher security level, because the fee is chosen at broadcast. | [assumption] use case, not measured |
 | Zero-fee parent eviction | Ephemeral-dust parents rely on package relay; peer support depends on node version (P2A spend standard since Core 28.0, ephemeral dust since Core 29.0). | [cited] Spark research 11.11.2026; network share not measured |
+
+### 3.1 The fee input under a quantum attacker
+
+T is protected by hash commitments. C is not: its fee input is a P2WPKH coin, and the public key is in the mempool
+from the moment C is broadcast until it confirms. A quantum attacker who recovers that key in time can spend the
+coin elsewhere and evict C. He cannot touch T, but T then sits without a fee (ephemeral variant) or at its floor
+fee (keep-alive variant). We looked at three ways to deal with this.
+
+**(a) Single-use fee coins without change (built, scenario E).** Rules for the wallet:
+
+1. Fee coins are fresh P2WPKH (or P2WSH) outputs whose key was never revealed. At rest only HASH160 of the key is
+   on chain, so a long-exposure attack has nothing to work with. The coins can be prepared days ahead; what matters
+   is that each key is used once. Note that an xpub or descriptor that leaks also reveals keys.
+2. A coin's value is the fee. C has no change output, only an empty `OP_RETURN`. An attacker who wants the coin
+   has to replace C, so BIP 125 style rules make him pay more than C's total fee. With the stolen coin alone that
+   is impossible, so the snipe is always a loss for him. With change, as in v0.2, the attacker could keep most of
+   the coin (in scenario C about 46,000 of 50,000 sat).
+3. When C is evicted, the wallet re-attaches a new child with the next unused coin to the same bytes of T.
+4. A bump adds a coin rather than replacing one. A coin whose key was shown in a replaced child would otherwise
+   stay on chain with an exposed key.
+5. Prefer the keep-alive variant when the floor is predictable: the part of the fee paid inside T needs no key.
+
+Measured (regtest, coins of 3,000, 6,000 and 12,000 sat, T 1,102 vB at 0 fee) **[verified]**:
+
+| Step | Result |
+|---|---|
+| C1 = anchor + 3,000-sat coin, 135 vB | package accepted, 2.43 sat/vB for the package |
+| Snipe with the stolen coin only (94 vB, all value as fee) | rejected, `insufficient fee` |
+| Snipe with 20,000 sat of the attacker's own money, fee 3,800 sat | accepted, C1 evicted, T stays; attacker net -800 sat |
+| Re-attach C2 = anchor + 6,000-sat coin | accepted 53 to 62 ms after the eviction (build, sign, submit; two runs) |
+| Bump C3 = anchor + 6,000 + 12,000 sat, 203 vB | replaces C2, 13.8 sat/vB for the package |
+| Snipe the 6,000-sat coin out of C3 | rejected, `insufficient fee` (would need more than 18,000 sat) |
+| Block | T and C3 confirmed, T's wtxid unchanged, one grind, no revealed key left unspent |
+
+Size: 135 vB for one coin, 68 vB per extra coin, so 13 coins fit in a TRUC child. With coins in doubling steps,
+each bump roughly doubles the fee. The cost is that the wallet has to keep a ladder of small coins ready; each one
+costs about 31 vB to create and 68 vB to spend.
+
+**(b) A hash-locked fee input (tested, does not work).**
+- A hash-vault coin as fee input: the child is about 1,130 vB (varies by 1 vB with DER lengths), of which about 1,029 vB is the vault input, over the 1,000 vB
+  TRUC child limit. Rejected by Core 32.1. PQSB-segwit spends are bounded at 1,103 vB in the paper, so a full
+  PQSB coin does not fit either. A v3 parent cannot have a non-v3 child, so there is no way around the limit.
+  **[verified]** for our vault; **[cited]** BIP 431, PQSB paper.
+- A plain hashlock (`OP_SHA256 <h> OP_EQUAL`): spending it reveals the preimage, which is not bound to the
+  transaction. A third party with no keys read it from the mempool and replaced C, keeping 45,957 of 50,000 sat.
+  Worse than ECDSA. **[verified]**
+
+**(c) Other ideas we looked at.**
+- A reserve in the anchor itself, burned by a keyless child (P2A input, `OP_RETURN` output). Nobody can skim it,
+  since any other child must pay more than the full reserve. But the fee is fixed at grind time again, and paying
+  the same amount inside T (keep-alive variant) is smaller. Not built.
+- Paying the miner out of band (accelerator services). No key in the mempool at all, but it relies on one pool
+  and gives up open relay. Not built.
+- A post-quantum signature for the fee input (for example the hash-based signature drafts discussed on Delving
+  Bitcoin and the bitcoin-dev list in 2026). This is the real fix and needs a soft fork. **[cited]**
+
+**How large is the window.** Babbush et al. estimate 18 to 23 minutes per secp256k1 key on a hypothetical
+superconducting machine with fewer than 500,000 physical qubits, about 9 to 12 minutes with precomputation
+**[cited]** arXiv:2603.28846. With blocks as a Poisson process at 10 minutes, the chance that C is still
+unconfirmed after t minutes is e^(-t/10): 41% at 9 min, 30% at 12, 17% at 18, 10% at 23, under 0.3% at one hour.
+The slower designs (days, for example Cain et al. at about 10 days) have no realistic chance against a spend that
+pays a normal fee **[assumption]** standard model, ignores fee competition. In the cases where the attacker is in
+time, one recovered key buys him one eviction, paid for by him, and the owner answers with the next coin.
+
+**What stays open.** An attacker can still delay a spend at his own cost by evicting children again and again; how
+long depends on his key rate versus the block rate. A miner with a quantum computer is not bound by mempool RBF
+rules and can include his own spend of the fee coin. Multi-node relay of the re-attached child was not tested.
 
 ## 4. Prototype and results
 
@@ -137,7 +205,7 @@ factor of n^h (about 26 bits), versus about 48 bits for PQSB. At equal signing w
 mechanism, which is independent of the level.
 
 Grinder rates measured on the box: Python 63,000 nonces/s; C 0.85 M nonces/s on one thread, 5.84 M nonces/s on
-8 threads. The C grinder's first hit matched the Python reference exactly (single thread, same job). **[verified]**
+8 threads. The C grinder's hit matched the Python reference exactly (single thread, same job). **[verified]**
 
 | Scenario (regtest, 05.12.2026) | Result |
 |---|---|
@@ -146,6 +214,8 @@ Grinder rates measured on the box: Python 63,000 nonces/s; C 0.85 M nonces/s on 
 | B. FD ephemeral: v3, fee 0, 0-value P2A (1,102 vB, of which 13 vB anchor) | T alone rejected (expected); package [T, C1] "success", C1 151 vB, 3,760 sat, 3.0 sat/vB; C1 replaced by C2, 10,025 sat, 8.0 sat/vB; T's wtxid unchanged; mined, one grind |
 | C. Fee-input sniping on B | C evicted, T stayed in this node's mempool; new child with another fee input accepted for the same T bytes; mined |
 | D. FD keep-alive: v3, T pays 2.07 sat/vB + 240-sat P2A | T alone accepted; after sniping T stayed, child evicted; mined |
+| E. Fee coins without change, bump by adding | see section 3.1; attacker's snipe rejected or at a loss, re-attach in under 100 ms, mined |
+| F. Hash-locked fee input | hash-vault coin: child about 1,130 vB, TRUC limit hit; plain hashlock: coin taken by a third party without keys |
 | N. Negative tests | Changed recipient: rejected (failed CHECKSIG, NULLFAIL). Out-of-range entry index: rejected (OP_VERIFY). Entry from another group: rejected (OP_EQUALVERIFY). Unchanged reference: accepted. |
 
 Cost of fee decoupling per spend: 1,102 + 151 = 1,253 vB versus 1,088 vB for the baseline, about 15% more at the same
@@ -174,7 +244,8 @@ test, signet (no faucet without an account was found), any security proof, and a
 1. Does adding a P2A output and `nVersion = 3` interact with any scheme-specific digest or pin rule of the full
    PQSB-segwit layout? (In our simplified vault it did not; needs the PQSB authors for theirs.)
 2. Network-level behaviour of zero-fee TRUC parents after child eviction across node versions.
-3. A quantitative model of fee-input sniping vs. a quantum attacker's key-recovery time.
+3. Fee-input sniping: a better model than e^(-t/10) that includes fee competition and repeated evictions, and a
+   multi-node test of re-attaching children.
 4. Should a wallet prefer variant 2a (cheaper, cleaner) or 2b (survives without a child)?
 5. Formal treatment: does fee decoupling measurably shorten the in-flight window under realistic fee spikes?
 
@@ -184,6 +255,9 @@ test, signet (no faucet without an account was found), any security proof, and a
 - PQB whitepaper, code (MIT) and operating rules: https://github.com/fireblocks-labs/pqb (01.12.2026)
 - PQSB paper and code (no license file): https://github.com/EspressoSystems/PQSB (Dec. 2026)
 - BIP 431 (TRUC), BIP 433 (P2A), BIP 141, BIP 143, BIP 174: https://github.com/bitcoin/bips
+- Babbush et al., resource estimates for breaking elliptic curve keys, arXiv:2603.28846 (30.03.2026, revised
+  15.04.2026)
+- Cain et al., "Shor's algorithm is possible with as few as 10,000 reconfigurable atomic qubits", arXiv:2603.28627
 - Spark research, "Pay-to-Anchor and V3 Transactions", 11.11.2026
 - Cropty, "Bitcoin gets a new quantum defense that costs just $3...", 03.12.2026
 - The Block, "Espresso reveals quantum-safe Bitcoin method", 04.12.2026
