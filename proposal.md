@@ -1,7 +1,7 @@
 # Fee-Decoupled Spends for Relayable Hash-Based Bitcoin Vaults
 
 **Draft for discussion. Not reviewed. Do not use with real funds.**
-Status: working draft v0.4 (branch `measurements-v0.4`), 5 December 2026 (v0.1 used a stand-in script; v0.2 uses a real hash-based vault; v0.3 adds fee-coin rules, section 3.1; v0.4 adds measured repeated eviction and multi-node relay, scenarios G and H). Author: CRYPTORENNER UG research draft (René Schönberger).
+Status: working draft v0.4, 5 December 2026 (v0.1 used a stand-in script; v0.2 uses a real hash-based vault; v0.3 adds fee-coin rules, section 3.1; v0.4 adds measured repeated eviction and multi-node relay, scenarios G and H). Author: CRYPTORENNER UG research draft (René Schönberger).
 Type (if ever submitted as a BIP): Informational / wallet and policy convention. No consensus change.
 
 > Nobody outside the author has reviewed this text. Feedback, corrections and review are explicitly welcome.

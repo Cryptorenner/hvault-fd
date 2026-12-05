@@ -103,9 +103,9 @@ in G, below), and a miner with a quantum computer doesn't have to follow mempool
 the fee input needs a post-quantum signature in script, which means a soft fork. Until then this keeps the damage
 small, it doesn't remove it.
 
-## Measurements v0.4 (branch)
+## Measurements v0.4
 
-Branch `measurements-v0.4`, not merged into `main`. Bitcoin Core 32.1.0, regtest, `-minrelaytxfee=2` sat/vB,
+Bitcoin Core 32.1.0, regtest, `-minrelaytxfee=2` sat/vB,
 `incrementalrelayfee` 0.1 sat/vB and `blockmintxfee` 0.001 sat/vB (Core defaults), 5 December 2026. One run each;
 numbers are from `results/scenarios.json` and `results/relay.json` of the committed run.
 
