@@ -19,6 +19,8 @@ trap '"$BITCOIN_BIN/bitcoin-cli" -regtest -datadir="$DATADIR" stop >/dev/null 2>
 for i in $(seq 30); do "$BITCOIN_BIN/bitcoin-cli" -regtest -datadir="$DATADIR" getblockchaininfo >/dev/null 2>&1 && break; sleep 1; done
 "$BITCOIN_BIN/bitcoin-cli" -regtest -datadir="$DATADIR" createwallet w >/dev/null
 (cd hvault && python3 scenarios.py) > results/scenarios.json
+# H: three extra regtest nodes in a line (A - B - C, D late), own datadirs under regtest-relay/, ports 18744-18747/18844-18847
+(cd hvault && python3 relay.py) > results/relay.json
 python3 hvault/summarize.py
 python3 hvault/check.py
 echo "scenarios done: results/scenarios.json"

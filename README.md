@@ -20,11 +20,12 @@ output in a v3 transaction and leave all fee handling to a child.
 |---|---|
 | `hvault/hvault.py` | P2WSH hash vault: distance predicate with its ECDSA realisation (PQSB paper, sec. 5.2-5.4, 6), own simplified layout |
 | `hvault/hvtx.py` | minimal tx, ECDSA, BIP143 code, no dependencies |
-| `hvault/scenarios.py` | regtest scenarios A0, A, B, C, D, E, F, negative tests |
+| `hvault/scenarios.py` | regtest scenarios A0, A, B, C, D, E, F, G, negative tests |
+| `hvault/relay.py` | scenario H: four local regtest nodes, relay of package, bump, eviction and re-attach |
 | `hvault/check.py` | fails the run if any scenario result is off |
 | `hvault/grind_c.py`, `grinder/grind.c` | multithreaded nLockTime search with SHA-256 midstates |
 | `hvault/grind_py.py` | pure-Python reference search |
-| `results/` | `results.json`, `scenarios.json`, `bench_demo.json` |
+| `results/` | `results.json`, `scenarios.json`, `relay.json`, `bench_demo.json` |
 | `proposal.md` | the convention (v0.2), security notes, open questions |
 
 ```
@@ -54,7 +55,8 @@ Grinder on the test box (8 vCPU): C 5.84 M nonces/s, Python 63 k nonces/s.
 - The layout is simpler than PQSB-segwit (fixed group per position instead of pool and pins). At equal signing
   work the forgery target is about 22 bits lower (58 vs 80 bits at about 2^32 signer trials).
 - The security bound relies on the PQSB paper's lemma; not re-derived here.
-- Single regtest node. No signet, no multi-node relay test, no GPU grinder, no external review.
+- Regtest only. Relay was tested on four local regtest nodes of one Core version (v0.4, below), not on signet or a
+  real network. No GPU grinder, no external review.
 - The fee child's input is still ordinary ECDSA. What that means and what we did about it is below.
 
 ## The fee coin
@@ -70,8 +72,10 @@ What the prototype does about it (scenario E):
   unused bc1q address. They don't have to be created at the last minute, they just must never be reused.
 - Each coin is the whole fee. The child has no change output, only an empty OP_RETURN. To get the coin back the
   attacker has to replace the child, and the RBF rules make him pay more than the child's entire fee. With the
-  stolen coin alone that is impossible (rejected on regtest), with his own money he loses at least the
-  difference (800 sat in the test).
+  stolen coin alone that is impossible (rejected on regtest). With his own money it works, and his net cost is
+  only the replacement premium: 18 sat at Core's default incremental relay fee of 0.1 sat/vB (scenario G). The
+  800 sat in E was a margin we chose, not the minimum. The coin itself goes to the miner, so the owner loses it
+  either way.
 - If the child disappears, the wallet attaches a new one with the next unused coin to the same parent bytes. That
   took under 100 ms on regtest. The vault witness is never produced twice.
 - A bump adds a coin instead of swapping one, so a key that was already shown never stays behind as a spendable
@@ -91,13 +95,83 @@ What doesn't work (scenario F):
 How big is the window? Babbush et al. (arXiv:2603.28846, March 2026) estimate 18 to 23 minutes per key on a
 superconducting machine that doesn't exist yet, about 9 to 12 minutes with precomputation. With 10-minute blocks
 the chance that the child is still unconfirmed after that long is about 41% at 9 min, 30% at 12, 17% at 18 and 10%
-at 23. Even when the attacker is in time, he gets one eviction per recovered key, paid out of his own pocket,
-and the owner answers with one small coin.
+at 23. Even when the attacker is in time, he gets one eviction per recovered key. In sats that costs him almost
+nothing (18 sat net in G), while the owner loses the evicted coin and answers with the next one.
 
-What stays open: the attacker can still delay a spend by evicting children at his own cost, and a miner with a
-quantum computer doesn't have to follow mempool RBF rules at all. A real fix for the fee input needs a
-post-quantum signature in script, which means a soft fork. Until then this keeps the damage small, it doesn't
-remove it.
+What stays open: the attacker can still delay a spend by evicting children, one recovered key per block (measured
+in G, below), and a miner with a quantum computer doesn't have to follow mempool RBF rules at all. A real fix for
+the fee input needs a post-quantum signature in script, which means a soft fork. Until then this keeps the damage
+small, it doesn't remove it.
+
+## Measurements v0.4 (branch)
+
+Branch `measurements-v0.4`, not merged into `main`. Bitcoin Core 32.1.0, regtest, `-minrelaytxfee=2` sat/vB,
+`incrementalrelayfee` 0.1 sat/vB and `blockmintxfee` 0.001 sat/vB (Core defaults), 5 December 2026. One run each;
+numbers are from `results/scenarios.json` and `results/relay.json` of the committed run.
+
+### G. Repeated eviction (delay)
+
+Setup as in E: T is 1,102 vB at zero fee, the child spends the anchor plus one 3,800-sat coin (135 vB, package
+3.07 sat/vB). Each round the attacker spends the child's coin in his own transaction, together with his own
+money (key recovery simulated with our test keys). Worst case for the owner: the eviction lands after the owner's
+re-attach and right before the block, so we mine directly after it. Then the owner re-attaches with the next coin.
+
+| G1: one coin per child, 20 rounds | Measured |
+|---|---|
+| Conflict at exactly the child's fee | rejected, `insufficient fee` |
+| Smallest accepted conflict fee (binary search with `testmempoolaccept`) | 3,818 sat, i.e. child fee + 18 sat; 18 sat = 0.1 sat/vB x 177-178 vB |
+| Attacker's net cost per round | 18 sat (the stolen 3,800 sat covers the rest of his fee) |
+| Owner's loss per round | the evicted coin, 3,800 sat (goes to the miner as part of the attacker's fee) |
+| T after eviction and after the block | stayed in the mempool every round; not mined in any of the 20 blocks |
+| Attacker's transaction | mined in every block |
+| Owner's re-attach (build, sign, submit) | 41 to 47 ms; submit alone 2 to 4 ms; accepted every round |
+| After the attacker stopped | T and the child confirmed in the next block, wtxid unchanged, one grind |
+
+So yes, an attacker can delay confirmation, here 20 blocks out of 20. Per block of delay it cost him 18 sat and
+one recovered key; it cost the owner 3,800 sat (76,000 sat over 20 blocks). The sat cost is not what limits the
+attacker. What limits him is recovering each new key between the owner's re-attach (tens of ms) and the next
+block. Regtest mines on command, so that race is **not measured** here.
+
+| G2: two 2,000-sat coins per child, attacker recovers one key per round, 5 rounds | Measured |
+|---|---|
+| Child | 203 vB, 4,000 sat, package 3.07 sat/vB |
+| Smallest accepted conflict fee | 4,018 sat (child fee + 18 sat) |
+| Attacker's net cost per round | 2,018 sat: he has to pay for the coin he did not recover |
+| Owner's loss per round | 2,000 sat; the other coin's key was shown, so it goes into the next child |
+| Result | T delayed 5 of 5 blocks, confirmed after the attacker stopped |
+
+Splitting the fee over k coins makes a one-key eviction cost the attacker about (k-1)/k of the child's fee
+instead of 18 sat. This is arithmetic from G2; only k = 1 and k = 2 were run. Each coin adds 68 vB, and up to
+13 coins fit in a TRUC child.
+
+G3, the other route: replacing the child through the keyless anchor. The attacker's own child needed at least
+3,850 sat against the owner's 3,800 (`insufficient fee` at equal fee). It replaced the owner's child, and T was
+**confirmed** in the next block, paid by the attacker. Replacing via the anchor does not delay the spend. The
+owner's coin stayed unspent; its key was shown, so the wallet has to spend it soon.
+
+### H. Multi-node relay
+
+Four `bitcoind` 32.1.0 processes on one box, own datadirs and ports, connected in a line A - B - C (checked with
+`getpeerinfo` at start and end), D joins C later. Default relay delays, no whitelisting, polled every 50 ms.
+Times are seconds from submission on the source node, one run; transaction relay delays are random, so they vary
+between runs.
+
+| Step | Result |
+|---|---|
+| H0. T alone on A | rejected on A (`min relay fee not met, 0 < 2202`), never seen on B or C |
+| H1. Package [T, C1] on A (C1 3,000 sat, 2.43 sat/vB) | `success`; T and C1 on B after 2.04 s, on C after 4.85 s (opportunistic 1p1c package relay) |
+| H2. Bump on A, C2 adds a 6,000-sat coin (9,000 sat, 6.9 sat/vB) | C2 replaced C1 on B after 2.39 s, on C after 4.68 s; T stayed on all three |
+| H3. Conflict submitted on C, spends C2's 3,000-sat coin (fee 9,018 sat, premium 18) | C2 evicted on B after 6.41 s, on A after 18.14 s; T stayed in all three mempools |
+| H4. Re-attach on A, C3 = shown 6,000-sat coin + fresh 12,000-sat coin (18,000 sat) | on B after 3.80 s, on C after 5.46 s |
+| H5. Node D connects to C after H4 | **did not** receive T or C3 within 30 s |
+| H6. One block mined on C | contains T and C3; confirmed on A, B, C and D (block on all nodes within 0.07 s); all mempools empty |
+
+What did not propagate: T on its own (by design, it pays zero fee), and nothing reached the late node D. Core
+does not hand its existing mempool to a new peer, and T cannot be re-announced on its own. A wallet has to
+re-submit the package to nodes that come online later. Two earlier runs with a previous version of the script
+(nodes polled one after the other, so upper bounds) gave the same picture: package on C after 11.5 and 7.6 s,
+bump after 8.0 and 14.1 s, re-attach after 8.9 and 14.3 s. Only one Core version was tested;
+how older nodes on the real network treat zero-fee TRUC parents is still open.
 
 ## Credits
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 CRYPTORENNER UG / René Schönberger
-"""Regtest scenarios: fee-decoupled hash-vault spends (v3 + P2A + CPFP child). Demo parameters, not secure."""
+"""Regtest scenarios (A0-G): fee-decoupled hash-vault spends (v3 + P2A + CPFP child). Demo parameters, not secure."""
 import json, os, subprocess, sys, time
 from hvault import *
 from hvtx import Tx, P2A_SPK, sign, pubkey, sha256, hash160, push, N
@@ -295,5 +295,100 @@ R['F_hash_fee_inputs'] = dict(
                           thief_allowed=r_th['allowed'], thief_reason=r_th.get('reject-reason'),
                           thief_gain_sats=hu[2] - fee_th, after=after_th),
     parent_confirmations=cli('getrawtransaction', p.txid(), True, blk).get('confirmations', 0), vault_grinds=1)
+# ---------------------------------------------------------------------------------------------------------
+# G: repeated eviction (delay). The honest child is evicted again and again by a transaction that spends one
+# of its fee coins elsewhere (key recovery simulated: we use our own test keys). Worst case for the owner: the
+# eviction lands after the owner's re-attach and just before each block, so we mine right after the eviction
+# and let the owner re-attach afterwards. Regtest mines on command, so this measures policy and cost per
+# block, not whether an attacker can recover a key within one block interval.
+INCR = cli('getnetworkinfo')['incrementalfee'] * 1e5      # sat/vB
+def fund_many(items):
+    txid = cli('sendmany', '', json.dumps({fk['addr']: round(s / 1e8, 8) for fk, s in items}), wallet=W); mine()
+    outs = cli('getrawtransaction', txid, True)['vout']
+    return [(fk, (txid, next(o['n'] for o in outs if o['scriptPubKey'].get('address') == fk['addr']), s)) for fk, s in items]
+def conflict_tx(ins, fee, to_spk, version=2):
+    s = Tx(version=version)
+    for fk, u in ins: s.add_in(u[0], u[1], u[2], seq=0xfffffffd)
+    s.add_out(sum(u[2] for _, u in ins) - fee, to_spk)
+    for i, (fk, u) in enumerate(ins): p2wpkh_sign(s, i, fk)
+    return s
+def anchor_child_tx(parent, own, fee, to_spk):
+    s = Tx(version=3); s.add_in(parent.txid(), 2, 0, seq=0xfffffffd); s.add_in(own[1][0], own[1][1], own[1][2], seq=0xfffffffd)
+    s.add_out(own[1][2] - fee, to_spk); p2wpkh_sign(s, 1, own[0]); return s
+def min_fee(build, lo, hi):
+    """smallest fee in (lo, hi] that testmempoolaccept allows; lo itself is checked and must fail"""
+    r_lo = tma(build(lo))[0]
+    if r_lo['allowed'] or not tma(build(hi))[0]['allowed']: return None, r_lo
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if tma(build(mid))[0]['allowed']: hi = mid
+        else: lo = mid
+    return hi, r_lo
+def submit_child(p, c):
+    t0 = time.time(); sp = cli('submitpackage', json.dumps([p.serialize().hex(), c.serialize().hex()]))
+    return round(1000 * (time.time() - t0)), sp.get('package_msg'), in_mempool(p.txid()) and in_mempool(c.txid())
+
+def g_run(tag, k, n_rounds, coin_val):
+    v = new_vault(); u = fund(v.addr, 100_000)
+    fresh = fund_many([(fee_key(f'{tag}/coin{i}'), coin_val) for i in range(k + n_rounds)])
+    atk = fee_key(f'{tag}/attacker-own'); own = (atk, fund(atk['addr'], 200_000))
+    p = ground_spend(v, u, 0, 3, anchor_value=0, tag=tag); wt0 = p.wtxid()
+    cur = [fresh.pop(0) for _ in range(k)]
+    c, fee = exact_child(p, 2, 0, cur); _, msg0, ok0 = submit_child(p, c)
+    rounds = []
+    for r in range(1, n_rounds + 1):
+        stolen, carry = cur[:1], cur[1:]
+        build = lambda f: conflict_tx(stolen + [own], f, atk['spk'])
+        fmin, r_eq = min_fee(build, fee, fee + 20_000)
+        s = build(fmin); cli('sendrawtransaction', s.serialize().hex())
+        evicted = not in_mempool(c.txid()); par_after_evict = in_mempool(p.txid())
+        blk = mine()[0]; btx = cli('getblock', blk)['tx']
+        row = dict(round=r, honest_child_vsize=c.vsize(), honest_child_fee=fee,
+                   honest_pkg_rate=round(fee / (p.vsize() + c.vsize()), 2), conflict_vsize=s.vsize(),
+                   conflict_at_equal_fee=r_eq.get('reject-reason'), attacker_min_fee=fmin, premium=fmin - fee,
+                   premium_floor_incremental=math.ceil(INCR * s.vsize()),
+                   attacker_net_sats=stolen[0][1][2] - fmin, honest_coin_lost_sats=stolen[0][1][2],
+                   child_evicted=evicted, parent_in_mempool_after_eviction=par_after_evict,
+                   parent_in_block=p.txid() in btx, conflict_in_block=s.txid() in btx,
+                   parent_in_mempool_after_block=in_mempool(p.txid()))
+        own = (atk, (s.txid(), 0, s.vout[0][0]))
+        t0 = time.time()                       # owner re-attaches: build, sign, submit (same scope as E)
+        cur = carry + [fresh.pop(0)]
+        c, fee = exact_child(p, 2, 0, cur)
+        row['submit_ms'], row['reattach_msg'], row['reattach_ok'] = submit_child(p, c)
+        row['reattach_ms'] = round(1000 * (time.time() - t0))
+        rounds.append(row)
+    blk = mine()[0]
+    conf = cli('getrawtransaction', p.txid(), True, blk).get('confirmations', 0)
+    nets = [x['attacker_net_sats'] for x in rounds]
+    return dict(k_coins_per_child=k, coin_value=coin_val, rounds_n=n_rounds, parent_vsize=p.vsize(),
+                package_msg_0=msg0, package_in_mempool_0=ok0, rounds=rounds,
+                blocks_delayed=sum(1 for x in rounds if not x['parent_in_block']),
+                attacker_net_per_block_min=min(nets), attacker_net_per_block_max=max(nets),
+                attacker_net_total=sum(nets), honest_coins_lost_total=sum(x['honest_coin_lost_sats'] for x in rounds),
+                reattach_ms_max=max(x['reattach_ms'] for x in rounds),
+                parent_wtxid_unchanged=(p.wtxid() == wt0), vault_grinds=1,
+                final_parent_confirmations=conf, final_child_fee=fee)
+
+import math
+G1 = g_run('G1', 1, 20, 3_800)          # one coin per child, 20 rounds
+G2 = g_run('G2', 2, 5, 2_000)           # two coins per child, attacker recovers one key per round
+# G3: the other route, replacing the child through the anchor (P2A is keyless). The attacker's child pays for T.
+v = new_vault(); u = fund(v.addr, 100_000); fk = fee_key('G3/coin'); fu = fund(fk['addr'], 3_800)
+atk = fee_key('G3/attacker-own'); own = (atk, fund(atk['addr'], 200_000))
+p = ground_spend(v, u, 0, 3, anchor_value=0, tag='G3')
+c, fee = exact_child(p, 2, 0, [(fk, fu)]); submit_child(p, c)
+build = lambda f: anchor_child_tx(p, own, f, atk['spk'])
+fmin3, r_eq3 = min_fee(build, fee, fee + 20_000)
+a = build(fmin3); cli('sendrawtransaction', a.serialize().hex())
+g3_after = dict(parent=in_mempool(p.txid()), honest_child=in_mempool(c.txid()), attacker_child=in_mempool(a.txid()))
+blk = mine()[0]
+G3 = dict(honest_child_fee=fee, attacker_child_vsize=a.vsize(), at_equal_fee=r_eq3.get('reject-reason'),
+          attacker_min_fee=fmin3, attacker_pkg_rate=round(fmin3 / (p.vsize() + a.vsize()), 2), after=g3_after,
+          parent_confirmations=cli('getrawtransaction', p.txid(), True, blk).get('confirmations', 0),
+          honest_coin_unspent_after=utxo_unspent(fu))
+R['G_repeated_eviction'] = dict(policy=dict(core=R['node']['version'], minrelay_sat_vb=FLOOR, incremental_sat_vb=INCR,
+                                            blockmintxfee_sat_vb_default=0.001),
+                                G1_one_coin=G1, G2_two_coins=G2, G3_anchor_route=G3)
 R['grinds'] = GRINDS
 print(json.dumps(R, indent=1))

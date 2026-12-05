@@ -15,12 +15,13 @@ def level(D, n=20):
 
 s = json.load(open('scenarios.json'))
 b = json.load(open('bench_demo.json')) if os.path.exists('bench_demo.json') else None
+h = json.load(open('relay.json')) if os.path.exists('relay.json') else None
 A0, B = s['A0_control'], s['B_ephemeral']
 fd = B['parent_vsize'] + B['child_vsize']
 out = dict(node=s['node'], vault=s['vault'],
            grinder=dict(python_per_s=63_000, c_1_thread_per_s=850_000, c_8_threads_per_s=RATE_8T),
            levels=[level((59,) * 6), level((58,) + (59,) * 5), level((57,) + (59,) * 5)],
-           bench_demo=b, scenarios={k: v for k, v in s.items() if k not in ('vault', 'node')},
+           bench_demo=b, relay=h, scenarios={k: v for k, v in s.items() if k not in ('vault', 'node')},
            fee_coin_exposure=dict(model='P(child unconfirmed after t min) = exp(-t/10)',
                source='Babbush et al., arXiv:2603.28846: 18-23 min per key, 9-12 min with precomputation',
                p_unconfirmed={str(t): round(math.exp(-t / 10), 3) for t in (9, 12, 18, 23, 60)}),

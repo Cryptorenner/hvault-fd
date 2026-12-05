@@ -1,7 +1,7 @@
 # Fee-Decoupled Spends for Relayable Hash-Based Bitcoin Vaults
 
 **Draft for discussion. Not reviewed. Do not use with real funds.**
-Status: working draft v0.3, 5 December 2026 (v0.1 used a stand-in script; v0.2 uses a real hash-based vault; v0.3 adds fee-coin rules, section 3.1). Author: CRYPTORENNER UG research draft (René Schönberger).
+Status: working draft v0.4 (branch `measurements-v0.4`), 5 December 2026 (v0.1 used a stand-in script; v0.2 uses a real hash-based vault; v0.3 adds fee-coin rules, section 3.1; v0.4 adds measured repeated eviction and multi-node relay, scenarios G and H). Author: CRYPTORENNER UG research draft (René Schönberger).
 Type (if ever submitted as a BIP): Informational / wallet and policy convention. No consensus change.
 
 > Nobody outside the author has reviewed this text. Feedback, corrections and review are explicitly welcome.
@@ -102,11 +102,12 @@ These are open for discussion and untested.
 | Forgery bound of the scheme | The anchor and v3 are just transaction content committed by the scheme's SIGHASH_ALL digest; they should not change the grind cost or forgery bound. | [assumption], needs the scheme authors' review |
 | TRUC size limits | PQSB-segwit spends measured at 1,060 and 1,120 vB on mainnet, bound 1,103 vB in the paper; TRUC parent limit is 10,000 vB. | [cited] PQSB docs; [cited] BIP 431 |
 | Txid malleability | SegWit txids exclude the witness, so a third party cannot change T's txid; C stays valid. | [verified] by construction of BIP 141; legacy excluded |
-| Anyone can spend the anchor | A stranger can attach a child, but under TRUC sibling eviction and RBF rules a replacement must pay more, so a stranger can only raise the package fee. | [cited] BIP 431/433 design; [assumption] no new pinning vector for this case |
-| Fee-input sniping (quantum) | C's fee input is an ordinary ECDSA input. A quantum attacker could derive its key and double-spend it, evicting C. With the rules in 3.1 the snipe costs him more than C's whole fee and the owner re-attaches a new child to the same T. Not removed, only made small. | [verified] on one regtest node (scenarios C, E); network behaviour [assumption] |
+| Anyone can spend the anchor | A stranger can attach a child, but under TRUC sibling eviction and RBF rules a replacement must pay more, so a stranger can only raise the package fee. | [cited] BIP 431/433 design; [verified] G3: an attacker's anchor child needed 3,850 sat against the owner's 3,800 and T confirmed, paid by him; [assumption] no new pinning vector for this case |
+| Fee-input sniping (quantum) | C's fee input is an ordinary ECDSA input. A quantum attacker could derive its key and double-spend it, evicting C. With the rules in 3.1 his transaction must pay more than C's whole fee, but the stolen coin covers almost all of it: his net cost is the replacement premium, 18 sat at 0.1 sat/vB incremental relay fee, while the owner loses the coin. The owner re-attaches a new child to the same T. Not removed. | [verified] regtest, scenarios C, E, G; relay of eviction and re-attach [verified] on four local regtest nodes (H) |
+| Repeated eviction (delay) | One recovered key per block keeps T out of every block: 20 of 20 blocks in G1, at 18 sat net per block for the attacker and 3,800 sat (one coin) per block for the owner. With the fee split over two coins and one key per block the attacker pays 2,018 sat per block (G2). T confirmed in the next block once he stopped. Whether a key can be recovered between re-attach and the next block is not measured. | [verified] regtest, single node (G); key-recovery race [assumption] |
 | Competing forged spend | A forger who finds T' must outbid T's package. With FD the owner can respond by bumping C; without FD the owner cannot respond at all. | [assumption] |
 | Pre-grinding | A zero-fee T can be ground days ahead (e.g. an emergency sweep to own cold storage) at a higher security level, because the fee is chosen at broadcast. | [assumption] use case, not measured |
-| Zero-fee parent eviction | Ephemeral-dust parents rely on package relay; peer support depends on node version (P2A spend standard since Core 28.0, ephemeral dust since Core 29.0). | [cited] Spark research 11.11.2026; network share not measured |
+| Zero-fee parent eviction | Ephemeral-dust parents rely on package relay; peer support depends on node version (P2A spend standard since Core 28.0, ephemeral dust since Core 29.0). Between Core 32.1 nodes the package, a bump, an eviction and a re-attach all relayed over two hops, and T stayed in every mempool after its child was evicted. A node that connected later did not get T or its child. | [cited] Spark research 11.11.2026; [verified] H, four local regtest nodes, one Core version; real network and older versions not measured |
 
 ### 3.1 The fee input under a quantum attacker
 
@@ -122,7 +123,8 @@ fee (keep-alive variant). We looked at three ways to deal with this.
    is that each key is used once. Note that an xpub or descriptor that leaks also reveals keys.
 2. A coin's value is the fee. C has no change output, only an empty `OP_RETURN`. An attacker who wants the coin
    has to replace C, so BIP 125 style rules make him pay more than C's total fee. With the stolen coin alone that
-   is impossible, so the snipe is always a loss for him. With change, as in v0.2, the attacker could keep most of
+   is impossible, so the snipe is always a loss for him, but the loss can be as small as the replacement premium
+   (18 sat in scenario G); the coin itself is lost to the owner either way. With change, as in v0.2, the attacker could keep most of
    the coin (in scenario C about 46,000 of 50,000 sat).
 3. When C is evicted, the wallet re-attaches a new child with the next unused coin to the same bytes of T.
 4. A bump adds a coin rather than replacing one. A coin whose key was shown in a replaced child would otherwise
@@ -135,7 +137,7 @@ Measured (regtest, coins of 3,000, 6,000 and 12,000 sat, T 1,102 vB at 0 fee) **
 |---|---|
 | C1 = anchor + 3,000-sat coin, 135 vB | package accepted, 2.43 sat/vB for the package |
 | Snipe with the stolen coin only (94 vB, all value as fee) | rejected, `insufficient fee` |
-| Snipe with 20,000 sat of the attacker's own money, fee 3,800 sat | accepted, C1 evicted, T stays; attacker net -800 sat |
+| Snipe with 20,000 sat of the attacker's own money, fee 3,800 sat | accepted, C1 evicted, T stays; attacker net -800 sat (a chosen margin; the minimum is the premium, 18 sat, see G) |
 | Re-attach C2 = anchor + 6,000-sat coin | accepted 53 to 62 ms after the eviction (build, sign, submit; two runs) |
 | Bump C3 = anchor + 6,000 + 12,000 sat, 203 vB | replaces C2, 13.8 sat/vB for the package |
 | Snipe the 6,000-sat coin out of C3 | rejected, `insufficient fee` (would need more than 18,000 sat) |
@@ -169,11 +171,27 @@ superconducting machine with fewer than 500,000 physical qubits, about 9 to 12 m
 unconfirmed after t minutes is e^(-t/10): 41% at 9 min, 30% at 12, 17% at 18, 10% at 23, under 0.3% at one hour.
 The slower designs (days, for example Cain et al. at about 10 days) have no realistic chance against a spend that
 pays a normal fee **[assumption]** standard model, ignores fee competition. In the cases where the attacker is in
-time, one recovered key buys him one eviction, paid for by him, and the owner answers with the next coin.
+time, one recovered key buys him one eviction. Net of the stolen coin it costs him only the replacement premium
+(18 sat in G); the owner loses the coin and answers with the next one.
 
-**What stays open.** An attacker can still delay a spend at his own cost by evicting children again and again; how
-long depends on his key rate versus the block rate. A miner with a quantum computer is not bound by mempool RBF
-rules and can include his own spend of the fee coin. Multi-node relay of the re-attached child was not tested.
+**Repeated eviction, measured (scenario G, v0.4).** Worst case for the owner: each eviction lands after the
+re-attach and right before the block. With one 3,800-sat coin per child, T was kept out of 20 of 20 blocks. Each
+round the attacker's smallest accepted fee was the child's fee + 18 sat (equal fee: `insufficient fee`), so his
+net cost was 18 sat per block, while the owner lost 3,800 sat per block. With two 2,000-sat coins per child and
+one recovered key per round, the attacker paid 2,018 sat net per block (5 of 5 blocks delayed). Splitting the fee
+over k coins raises a one-key eviction to about (k-1)/k of the fee (arithmetic; only k = 1, 2 run). Replacing the
+child through the anchor instead (G3) got T confirmed, paid by the attacker. After the attacker stopped, T
+confirmed in the next block every time. **[verified]** regtest, Core 32.1. Not measured: whether a key can be
+recovered between the owner's re-attach (41 to 84 ms including signing) and the next block.
+
+**Multi-node relay (scenario H, v0.4).** Four local Core 32.1 regtest nodes, A - B - C in a line, D late. The
+package reached C over two hops in 4.85 s, a bump in 4.68 s, an eviction sent from C reached A in 18.14 s with T
+staying in all mempools, and a re-attach reached C in 5.46 s. A block mined on C confirmed T on all nodes. T alone
+was not relayed (zero fee), and node D, which connected afterwards, did not receive T or its child within 30 s.
+**[verified]** one run, one Core version, default relay delays.
+
+**What stays open.** The key-recovery race against the block interval, a miner with a quantum computer (not bound
+by mempool RBF rules), older node versions and the real network.
 
 ## 4. Prototype and results
 
@@ -216,6 +234,8 @@ Grinder rates measured on the box: Python 63,000 nonces/s; C 0.85 M nonces/s on 
 | D. FD keep-alive: v3, T pays 2.07 sat/vB + 240-sat P2A | T alone accepted; after sniping T stayed, child evicted; mined |
 | E. Fee coins without change, bump by adding | see section 3.1; attacker's snipe rejected or at a loss, re-attach in under 100 ms, mined |
 | F. Hash-locked fee input | hash-vault coin: child about 1,130 vB, TRUC limit hit; plain hashlock: coin taken by a third party without keys |
+| G. Repeated eviction (v0.4) | T delayed 20 of 20 blocks; attacker net 18 sat per block (one coin per child) or 2,018 sat (two coins); owner loses the evicted coin; anchor route confirms T |
+| H. Multi-node relay (v0.4) | 4 local nodes: package, bump, eviction, re-attach relayed over two hops in 2 to 18 s; late node got nothing; block on C confirmed T everywhere |
 | N. Negative tests | Changed recipient: rejected (failed CHECKSIG, NULLFAIL). Out-of-range entry index: rejected (OP_VERIFY). Entry from another group: rejected (OP_EQUALVERIFY). Unchanged reference: accepted. |
 
 Cost of fee decoupling per spend: 1,102 + 151 = 1,253 vB versus 1,088 vB for the baseline, about 15% more at the same
@@ -226,8 +246,8 @@ feerate (13 vB anchor plus the child). In exchange the fee can be chosen and rai
 Same scenarios with a stand-in script (`OP_SHA256 <h> OP_EQUALVERIFY <pk> OP_CHECKSIG`): identical qualitative
 results, anchor overhead 13 vB, child 151 vB. Kept in the research folder, not in this release.
 
-**Not done:** a full PQSB-segwit layout (pool and pins), secure parameters, a GPU grinder, a multi-node network
-test, signet (no faucet without an account was found), any security proof, and any external review.
+**Not done:** a full PQSB-segwit layout (pool and pins), secure parameters, a GPU grinder, a network test beyond
+four local regtest nodes, signet (no faucet without an account was found), any security proof, and any external review.
 
 ## 5. Candidates considered
 
@@ -243,9 +263,11 @@ test, signet (no faucet without an account was found), any security proof, and a
 
 1. Does adding a P2A output and `nVersion = 3` interact with any scheme-specific digest or pin rule of the full
    PQSB-segwit layout? (In our simplified vault it did not; needs the PQSB authors for theirs.)
-2. Network-level behaviour of zero-fee TRUC parents after child eviction across node versions.
+2. Network-level behaviour of zero-fee TRUC parents after child eviction across node versions. (v0.4: works between
+   Core 32.1 regtest nodes, scenario H; other versions and the real network open.)
 3. Fee-input sniping: a better model than e^(-t/10) that includes fee competition and repeated evictions, and a
-   multi-node test of re-attaching children.
+   multi-node test of re-attaching children. (v0.4: cost per block measured in G, multi-node re-attach in H; the
+   key-recovery race is still unmodelled.)
 4. Should a wallet prefer variant 2a (cheaper, cleaner) or 2b (survives without a child)?
 5. Formal treatment: does fee decoupling measurably shorten the in-flight window under realistic fee spikes?
 

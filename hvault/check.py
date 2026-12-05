@@ -6,6 +6,8 @@ s = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 A0, A, B, C, D, E, F = (s[k] for k in ('A0_control', 'A_baseline', 'B_ephemeral', 'C_snipe', 'D_keepalive',
                                        'E_fee_coins', 'F_hash_fee_inputs'))
 F1, F2 = F['F1_hashlock_coin'], F['F2_vault_coin_child']
+G = s['G_repeated_eviction']; G1, G2, G3 = G['G1_one_coin'], G['G2_two_coins'], G['G3_anchor_route']
+H = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'relay.json')))
 checks = {
     'A0 mined': A0['accepted'] and A0['confirmations'] == 1,
     'A rejected': not A['accepted'],
@@ -24,6 +26,26 @@ checks = {
     'F mined': F['parent_confirmations'] == 1,
     'N negative': all(v[0] != 'success' for k, v in s['N_negative'].items() if k != 'valid_reference')
                   and s['N_negative']['valid_reference'][0] == 'success',
+    # v0.4
+    'G1 attacker delays every block': G1['blocks_delayed'] == G1['rounds_n'] == 20 and all(
+        r['child_evicted'] and r['parent_in_mempool_after_block'] and r['conflict_in_block'] for r in G1['rounds']),
+    'G1 premium = incremental relay fee': all(r['conflict_at_equal_fee'] == 'insufficient fee' and
+        0 < r['premium'] <= r['premium_floor_incremental'] + 1 for r in G1['rounds']),
+    'G re-attach every round': all(r['reattach_ok'] for g in (G1, G2) for r in g['rounds']),
+    'G mined after attacker stops': G1['final_parent_confirmations'] == 1 and G2['final_parent_confirmations'] == 1
+        and G1['parent_wtxid_unchanged'] and G2['parent_wtxid_unchanged'],
+    'G2 attacker pays the other coin': all(r['attacker_net_sats'] <= -G2['coin_value'] for r in G2['rounds']),
+    'G3 anchor route confirms T': G3['after']['attacker_child'] and not G3['after']['honest_child'] and G3['parent_confirmations'] == 1,
+    'H line topology': H['line_kept'] and H['topology_start'] == {'A': 1, 'B': 2, 'C': 1},
+    'H parent alone not relayed': 'min relay fee not met' in H['H0_parent_alone_on_A']['result']
+        and not H['H0_parent_alone_on_A']['on_B'],
+    'H package reached B and C': H['H1_package']['package_msg'] == 'success' and None not in (H['H1_package']['s_to_B'], H['H1_package']['s_to_C']),
+    'H bump replaced on B and C': None not in (H['H2_bump']['s_to_B'], H['H2_bump']['s_to_C']) and H['H2_bump']['parent_on_all'],
+    'H conflict evicted child on A and B, T stayed': None not in (H['H3_conflict_from_C']['s_to_A'], H['H3_conflict_from_C']['s_to_B'])
+        and all(H['H3_conflict_from_C']['parent_still_on'].values()),
+    'H re-attach reached B and C': None not in (H['H4_reattach']['s_to_B'], H['H4_reattach']['s_to_C']),
+    'H mined on C, confirmed on all': H['H6_mined_on_C']['parent_in_block'] and H['H6_mined_on_C']['child_in_block']
+        and all(v == 1 for v in H['H6_mined_on_C']['parent_confirmations'].values()),
 }
 bad = [k for k, ok in checks.items() if not ok]
 for k, ok in checks.items(): print(('ok   ' if ok else 'FAIL ') + k)
