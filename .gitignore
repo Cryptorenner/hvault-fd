@@ -1,0 +1,6 @@
+bitcoin-*/
+regtest-data/
+grinder/grind
+__pycache__/
+SHA256SUMS
+*.tar.gz

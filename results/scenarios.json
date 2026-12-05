@@ -1,0 +1,143 @@
+{
+ "vault": {
+  "h": 6,
+  "n": 20,
+  "D": [
+   58,
+   59,
+   59,
+   59,
+   59,
+   59
+  ],
+  "script_bytes": 2798,
+  "ops": 191
+ },
+ "node": {
+  "version": "/Satoshi:32.1.0/",
+  "minrelay_sat_vb": 2.0
+ },
+ "A0_control": {
+  "vsize": 1088,
+  "fee": 3500,
+  "rate": 3.22,
+  "accepted": true,
+  "confirmations": 1,
+  "witness_items": 31
+ },
+ "A_baseline": {
+  "vsize": 1088,
+  "fee": 1100,
+  "rate": 1.01,
+  "accepted": false,
+  "reason": "min relay fee not met",
+  "recourse": "only a new grind = a second one-time vault witness"
+ },
+ "B_ephemeral": {
+  "parent_vsize": 1102,
+  "parent_vsize_without_anchor": 1089,
+  "parent_fee": 0,
+  "parent_alone_accepted": false,
+  "parent_alone_reason": "min relay fee not met",
+  "package_msg": "success",
+  "package_in_mempool": true,
+  "child_vsize": 151,
+  "child1_fee": 3760,
+  "child2_fee": 10025,
+  "child_rbf_ok": true,
+  "parent_wtxid_unchanged": true,
+  "pkg_rate_1": 3.0,
+  "pkg_rate_2": 8.0,
+  "vault_grinds": 1,
+  "parent_confirmations": 1
+ },
+ "C_snipe": {
+  "after_snipe": {
+   "parent": true,
+   "child": false
+  },
+  "resubmit_msg": "success",
+  "parent_and_new_child_in_mempool": true,
+  "same_parent_bytes": true,
+  "vault_grinds": 1,
+  "parent_confirmations": 1
+ },
+ "D_keepalive": {
+  "parent_vsize": 1102,
+  "parent_fee": 2281,
+  "parent_rate": 2.07,
+  "parent_alone_accepted": true,
+  "child_fee": 5238,
+  "after_snipe": {
+   "parent": true,
+   "child": false
+  },
+  "vault_grinds": 1,
+  "parent_confirmations": 1
+ },
+ "N_negative": {
+  "tampered_recipient": [
+   "transaction failed",
+   [
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 01371dba0d4ee6895421cef84d30090a2c8a504a9249a461fd6d4cc8b3330a99 (wtxid 4f90355f0e73839570592118f73a7c3917ad7df3a5487d8869ec5b67cebf6309), spending 0ca37bea930a9756070c1f32b7982472d2ba1aec97ce6ef1327ffda81ab03e31:1",
+    "bad-txns-inputs-missingorspent"
+   ]
+  ],
+  "index_out_of_range": [
+   "transaction failed",
+   [
+    "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation), input 0 of e2dbb086b444e763081864083aaf66af1a947c06b539c96370742d53d35cf2b2 (wtxid cab3f9f1bb2c62b9f12088f3d90331167bf54887567f8481e0769830eac9f40f), spending 0ca37bea930a9756070c1f32b7982472d2ba1aec97ce6ef1327ffda81ab03e31:1",
+    "bad-txns-inputs-missingorspent"
+   ]
+  ],
+  "sigma_from_other_group": [
+   "transaction failed",
+   [
+    "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of e2dbb086b444e763081864083aaf66af1a947c06b539c96370742d53d35cf2b2 (wtxid 28de89a16984db1f9e0163f2443c722db2e89758e6f39fe272e934e6ff6da68f), spending 0ca37bea930a9756070c1f32b7982472d2ba1aec97ce6ef1327ffda81ab03e31:1",
+    "bad-txns-inputs-missingorspent"
+   ]
+  ],
+  "valid_reference": [
+   "success",
+   []
+  ]
+ },
+ "grinds": [
+  {
+   "tag": "A0",
+   "tries": 27926561,
+   "seconds": 4.86,
+   "outer_nonces_used": 1
+  },
+  {
+   "tag": "A",
+   "tries": 489466,
+   "seconds": 0.48,
+   "outer_nonces_used": 1
+  },
+  {
+   "tag": "B",
+   "tries": 35385110,
+   "seconds": 6.08,
+   "outer_nonces_used": 1
+  },
+  {
+   "tag": "C",
+   "tries": 5479933,
+   "seconds": 1.28,
+   "outer_nonces_used": 1
+  },
+  {
+   "tag": "D",
+   "tries": 2372179,
+   "seconds": 0.78,
+   "outer_nonces_used": 1
+  },
+  {
+   "tag": "N",
+   "tries": 465151,
+   "seconds": 0.49,
+   "outer_nonces_used": 1
+  }
+ ]
+}
