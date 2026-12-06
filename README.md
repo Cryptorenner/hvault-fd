@@ -49,6 +49,8 @@ RESULTS_DIR=results ./run.sh  # overwrite the committed results instead of writi
 
 A run writes to `results-local/` (ignored by git) and fails if any check is off. The committed `results/` come from
 one run with `GRIND_NATIVE=1` and a random nonce, so sizes can differ by 1 vB and timings by more in your run.
+`results/scenario_k.json` was added from a later full run on the same day (46 of 46 checks green); the other
+files are unchanged.
 
 ## Results (Bitcoin Core 32.1, regtest, minrelaytxfee 2 sat/vB, 2026-12-06)
 
@@ -150,7 +152,8 @@ Core's default full RBF that conflict replaced the vault spend even though neith
 mainnet spends do signal it). After the next block the same vault spend is `missing-inputs`. The vault coin is
 still unspent, but its openings are public, and moving it needs a new grind and a second signature for the same
 lock, which the PQSB tool refuses (`docs/p2wsh.md`: "a second spend is refused: it would show more openings"). Reusing the
-published witness with another fee coin failed script verification.
+published witness with another fee coin failed script verification. On regtest the vault spend with its fee coin was 1,211 vB
+(P2WPKH) and 1,201 vB (P2TR) at about 2.5 sat/vB, and the conflict paid 6,000 sat.
 
 Who can sign for the fee coin: today its owner, or a wallet that spends the same coin twice. Under a quantum
 attacker, the P2TR output key is public from the moment the coin was funded, a P2WPKH key from the moment the

@@ -1,0 +1,93 @@
+{
+ "K1_fee_coin_p2wpkh_in_T": {
+  "fee_coin_type": "p2wpkh",
+  "fee_coin_spk_len": 22,
+  "T_vsize": 1211,
+  "T_fee": 3000,
+  "T_rate": 2.48,
+  "T_inputs": 2,
+  "T_nsequence": [
+   "0xffffffff",
+   "0xffffffff"
+  ],
+  "T_accepted": true,
+  "vault_witness_items": 31,
+  "conflict_fee": 6000,
+  "conflict": {
+   "accepted": true,
+   "txid": "9b4429e817070839a9b8fae01a3d50abd4f6406fbb0fc2c3a8c191ebeec81142"
+  },
+  "T_in_mempool_after_conflict": false,
+  "conflict_confirmations": 1,
+  "same_T_after_block": {
+   "allowed": false,
+   "reason": "missing-inputs"
+  },
+  "vault_coin_unspent": true,
+  "T_witness_with_other_fee_coin": {
+   "allowed": false,
+   "reason": "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation)"
+  }
+ },
+ "K2_fee_coin_p2tr_in_T": {
+  "fee_coin_type": "p2tr",
+  "fee_coin_spk_len": 34,
+  "T_vsize": 1201,
+  "T_fee": 3000,
+  "T_rate": 2.5,
+  "T_inputs": 2,
+  "T_nsequence": [
+   "0xffffffff",
+   "0xffffffff"
+  ],
+  "T_accepted": true,
+  "vault_witness_items": 31,
+  "conflict_fee": 6000,
+  "conflict": {
+   "accepted": true,
+   "txid": "2e8dce0db3828c94a1621741cdf69da0f5f63705ae75753aeaad893f09622440"
+  },
+  "T_in_mempool_after_conflict": false,
+  "conflict_confirmations": 1,
+  "same_T_after_block": {
+   "allowed": false,
+   "reason": "missing-inputs"
+  },
+  "vault_coin_unspent": true,
+  "T_witness_with_other_fee_coin": {
+   "allowed": false,
+   "reason": "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation)"
+  }
+ },
+ "K3_fee_coin_in_child": {
+  "T_vsize": 1125,
+  "T_fee": 0,
+  "package_C1": {
+   "package_msg": "success",
+   "reasons": [],
+   "in_mempool": [
+    true,
+    true
+   ]
+  },
+  "conflict": {
+   "accepted": true,
+   "txid": "c0449031a23faab4cb7762a5c5377a80c709c26932e34279d993bb93d439963f"
+  },
+  "after_conflict": {
+   "T_in_mempool": true,
+   "C1_in_mempool": false
+  },
+  "conflict_confirmations": 1,
+  "same_T_with_new_child": {
+   "package_msg": "success",
+   "reasons": [],
+   "in_mempool": [
+    true,
+    true
+   ]
+  },
+  "T_confirmations": 1
+ },
+ "node": "/Satoshi:32.1.0/"
+}
