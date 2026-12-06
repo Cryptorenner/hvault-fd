@@ -8,6 +8,10 @@ I1  The vault funding is still unconfirmed. A v3 spend of an unconfirmed v2 outp
 I2  The vault witness commits to nVersion and to every output (BIP143 SIGHASH_ALL), and so to the fee. Reusing
     the witness of a ground T for a variant that pays a fee (v3 or v2, with or without the anchor) must fail
     script verification; the untouched T is accepted with its child.
+I3  The same checks under consensus rules only: generateblock with one transaction runs full block validation
+    without mempool policy. A fee-paying variant with T's witness and a T whose short-signature hash-type byte was
+    changed must be refused as invalid blocks; the untouched zero-fee T alone (no child, unspent 0-value anchor) is
+    consensus-valid and is mined.
 """
 from regtest import *
 
@@ -54,5 +58,21 @@ R['I2_binding'] = dict(v3_fee_inside=variant(3, True), v2_fee_inside_no_anchor=v
 c2 = exact_child(p2, fk2, fu2); r3 = submitpackage(p2, c2); blk = mine()[0]
 R['I2_binding']['untouched_T_with_child'] = dict(package_msg=r3.get('package_msg'),
     parent_confirmations=cli('getrawtransaction', p2.txid(), True, blk).get('confirmations', 0))
+
+# I3: consensus only (generateblock = block validation, no mempool policy)
+v, u3 = vault_utxo('I3'); mine()
+p3 = ground_v3(u3)
+def gen(t):
+    try:
+        blk = cli('generateblock', cli('getnewaddress', wallet=W), json.dumps([t.serialize().hex()]))
+        return dict(mined=True, error=None, block=blk['hash'])
+    except RuntimeError as e: return dict(mined=False, error=str(e)[:200])
+fee_var = Tx(version=3); fee_var.vin = [dict(x) for x in p3.vin]
+fee_var.add_out(p3.vout[0][0] - 3_240, p3.vout[0][1]); fee_var.add_out(*p3.vout[1]); fee_var.add_out(240, P2A_SPK)
+ht_var = Tx(version=3); ht_var.vin = [dict(x) for x in p3.vin]; ht_var.vout = list(p3.vout)
+w = list(p3.vin[0]['witness']); w[0] = w[0][:-1] + b'\x02'; ht_var.vin[0] = dict(ht_var.vin[0], witness=w)
+R['I3_consensus'] = dict(fee_paying_variant=gen(fee_var), short_sig_hashtype_0x02=gen(ht_var), untouched_T_alone=gen(p3))
+R['I3_consensus']['untouched_T_alone']['confirmations'] = (
+    confirmations(p3.txid(), R['I3_consensus']['untouched_T_alone']['block']) if R['I3_consensus']['untouched_T_alone']['mined'] else 0)
 R['node'] = cli('getnetworkinfo')['subversion']
 print(json.dumps(R, indent=1))

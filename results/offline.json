@@ -21,5 +21,9 @@
   "fresh": true,
   "output_script_len": 34,
   "seeded_reproducible": true
+ },
+ "ripemd160": {
+  "source": "hashlib",
+  "fallback_matches_vectors": true
  }
 }

@@ -1,0 +1,28 @@
+{
+ "D": [
+  57,
+  59,
+  59,
+  59,
+  59,
+  59
+ ],
+ "cpus": 8,
+ "python": {
+  "tries": 40000,
+  "seconds": 0.49,
+  "per_s": 81279
+ },
+ "c_1_thread": {
+  "threads": 1,
+  "tries": 8388608,
+  "seconds": 10.64,
+  "per_s": 788683
+ },
+ "c_all_threads": {
+  "threads": 8,
+  "tries": 67108864,
+  "seconds": 11.83,
+  "per_s": 5671766
+ }
+}

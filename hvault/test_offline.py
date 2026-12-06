@@ -48,4 +48,11 @@ def seeded():
                           cwd=os.path.dirname(os.path.abspath(__file__))).stdout.split()[0]
 R['nonce'] = dict(mode=nonce.MODE, length=len(a), fresh=(a != b), output_script_len=len(nonce.nonce_spk()),
                   seeded_reproducible=(seeded() == seeded()))
+
+# RIPEMD-160: which implementation hash160 uses, and the pure-Python fallback against published test vectors
+import hvtx, ripemd160
+_vec = {b'': '9c1185a5c5e9fc54612808977ee8f548b2258d31', b'abc': '8eb208f7e05d987a9b044a8e98c6b087f15a0bfc',
+        b'message digest': '5d0689ef49d2fae572b881b123a85ffa21595f36'}
+R['ripemd160'] = dict(source=hvtx.RIPEMD_SOURCE,
+                      fallback_matches_vectors=all(ripemd160.ripemd160(k).hex() == v for k, v in _vec.items()))
 print(json.dumps(R, indent=1))

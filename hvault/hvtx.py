@@ -52,7 +52,14 @@ def sign(sk, z, hashtype=1):
 
 def sha256(b): return hashlib.sha256(b).digest()
 def dsha(b): return sha256(sha256(b))
-def hash160(b): return hashlib.new('ripemd160', sha256(b)).digest()
+try:
+    hashlib.new('ripemd160', b'')
+    def _ripemd(b): return hashlib.new('ripemd160', b).digest()
+    RIPEMD_SOURCE = 'hashlib'
+except ValueError:                      # some OpenSSL 3 builds ship without RIPEMD-160
+    from ripemd160 import ripemd160 as _ripemd
+    RIPEMD_SOURCE = 'pure Python fallback'
+def hash160(b): return _ripemd(sha256(b))
 
 def varint(n):
     if n < 0xfd: return bytes([n])
@@ -90,6 +97,7 @@ class Tx:
         base = len(self.serialize(False)); tot = len(self.serialize(True))
         return (base * 3 + tot + 3) // 4
     def sighash143(self, idx, script_code, hashtype=1):
+        assert hashtype == 1, 'only SIGHASH_ALL is implemented'
         prevouts = dsha(b''.join(self._outpoint(i) for i in self.vin))
         seqs = dsha(b''.join(struct.pack('<I', i['seq']) for i in self.vin))
         i = self.vin[idx]

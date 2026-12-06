@@ -1,6 +1,6 @@
 # hvault-fd
 
-Fee-decoupled spends for relayable hash-based Bitcoin vaults: grind the vault spend once at zero fee with a
+Fee-decoupled spends for hash-based Bitcoin vaults: grind the vault spend once at zero fee with a
 P2A anchor (TRUC v3), pay and bump the fee in an ordinary CPFP child.
 
 **Research prototype. Not audited. Do not use with real funds.** Regtest only. This is demo code: the EC and
@@ -24,21 +24,29 @@ output, and, with TRUC, when a third party must not be able to pin the spend (J3
 
 | Path | Contents |
 |---|---|
-| `hvault/hvault.py` | P2WSH hash vault: distance predicate with its ECDSA realisation (PQSB paper, sec. 5.2-5.4, 6), own simplified layout |
+| `hvault/hvault.py` | P2WSH hash vault: distance predicate with its ECDSA realisation (PQSB paper, sec. 5.2 and 6), own simplified layout |
 | `hvault/hvtx.py` | minimal tx, ECDSA, BIP143 code, no dependencies |
 | `hvault/scenarios.py` | regtest scenarios A0, A, B, C, D, E, F, G, negative tests |
 | `hvault/relay.py` | scenario H: four local regtest nodes, relay of package, bump, eviction and re-attach |
-| `hvault/scenario_i.py` | scenario I: unconfirmed funding, and the witness cannot be reused for a fee-paying variant |
+| `hvault/scenario_i.py` | scenario I: unconfirmed funding, the witness cannot be reused for a fee-paying variant, and the same under consensus rules (`generateblock`) |
 | `hvault/scenario_j.py` | scenario J: plain CPFP and v2 anchors as alternatives, pinning without TRUC, witness mutation |
 | `hvault/scenario_k.py` | scenario K: the fee coin as a second input of the vault spend versus the fee coin in the child |
 | `hvault/nonce.py` | the 32-byte transaction nonce in an `OP_RETURN` output, from `os.urandom` (seeded mode for tests only) |
 | `hvault/regtest.py` | shared regtest helpers for scenarios I, J and K |
-| `hvault/test_offline.py` | offline checks: disjoint acceptance windows (with negative tests), nonce source |
+| `hvault/test_offline.py` | offline checks: disjoint acceptance windows (with negative tests), nonce source, RIPEMD-160 fallback |
+| `hvault/ripemd160.py` | pure-Python RIPEMD-160, used only if `hashlib` has none |
+| `hvault/rates.py` | grinder rates on the machine that runs the scenarios (Python, C one thread, C all threads) |
 | `hvault/check.py` | fails the run if any scenario result is off |
 | `hvault/grind_c.py`, `grinder/grind.c` | multithreaded nLockTime search with SHA-256 midstates |
 | `hvault/grind_py.py` | pure-Python reference search |
-| `results/` | committed run: `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `scenario_j.json`, `scenario_k.json`, `offline.json`, `bench_demo.json` |
-| `proposal.md` | the convention (working draft v0.4), security notes, open questions |
+| `results/` | committed run: `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `scenario_j.json`, `scenario_k.json`, `offline.json`, `rates.json`, `bench_demo.json` |
+| `data/pqsb-spends-979008.json`, `tools/pqsb_spends.py` | snapshot of the PQSB spends up to block 979,008 and the script that counts them (section on scenario K) |
+| `proposal.md` | the convention (working draft v0.5), security notes, open questions |
+
+Needs Linux x86_64, Python 3.7 or later (standard library only; if `hashlib` has no RIPEMD-160, a pure-Python
+fallback is used), gcc and curl.
+A run downloads about 90 MB, uses about 300 MB of disk and the regtest ports 18443/18444 and 18744-18747/18844-18847,
+and took about 3.5 minutes on 8 vCPU.
 
 ```
 ./run.sh                      # downloads Bitcoin Core 32.1, checks SHA256SUMS, builds the grinder, runs all scenarios
@@ -48,15 +56,16 @@ RESULTS_DIR=results ./run.sh  # overwrite the committed results instead of writi
 ```
 
 A run writes to `results-local/` (ignored by git) and fails if any check is off. The committed `results/` come from
-one run with `GRIND_NATIVE=1` and a random nonce, so sizes can differ by 1 vB and timings by more in your run.
-`results/scenario_k.json` was added from a later full run on the same day (46 of 46 checks green); the other
-files are unchanged.
+one full run with `GRIND_NATIVE=1` and a random nonce on 6 December 2026 (50 of 50 checks green), so sizes can
+differ by 1 vB and timings by more in your run. `results/bench_demo.json` comes from a separate `BENCH=1` run on
+the same day with the same code; it is a single sample and not checked by `check.py`. Grinder rates are measured
+in each run (`rates.json`), not typed in.
 
 ## Results (Bitcoin Core 32.1, regtest, minrelaytxfee 2 sat/vB, 2026-12-06)
 
 | Scenario | Result |
 |---|---|
-| A0 control, v2, fee inside the vault spend | accepted, mined, 1,113 vB |
+| A0 control, v2, fee inside the vault spend | accepted, mined, 1,112 vB |
 | A baseline, fee frozen at 0.99 sat/vB | rejected: `min relay fee not met` |
 | B v3, fee 0, 0-value P2A | package accepted at 3.0 sat/vB, child replaced at 8.0 sat/vB, parent wtxid unchanged, mined |
 | C child's fee input double-spent | parent stayed (this node), new child accepted for the same parent bytes, mined |
@@ -73,10 +82,12 @@ files are unchanged.
 | K1/K2 fee coin (P2WPKH, P2TR) as a second input of a v2 vault spend, no RBF signal | a conflicting spend of the fee coin replaced T; after the next block the same T is `missing-inputs`, the vault coin is unspent, and T's published witness with another fee coin fails script verification |
 | K3 fee coin in the child (this design) | the conflict removed only the child; T stayed and was mined with a new child, same bytes |
 | I2 T's witness reused for a fee-paying variant (v3 or v2, with or without anchor) | all rejected by script verification (`NULLFAIL`); the untouched T confirmed with its child |
+| I3 consensus only (`generateblock`, no mempool policy) | the fee-paying variant with T's witness and a T with a changed short-signature hash-type byte: both refused as invalid blocks (script verification); the untouched zero-fee T alone, without a child: valid and mined |
 
-Vault spend 1,126 vB with anchor (+13 vB), child 151 vB: 1,277 vB against 1,113 vB, about 15% more block space than
+Vault spend 1,126 vB with anchor (+13 vB), child 151 vB: 1,277 vB against 1,112 vB, about 15% more block space than
 the baseline. The 32-byte nonce output costs 24 vB more than the 8-byte counter output used up to v0.4 (then
-1,102 and 1,088 vB). Grinder on the test box (8 vCPU, `-march=native`): C 5.84 M nonces/s, Python 63 k nonces/s.
+1,102 and 1,088 vB). Grinder rates in this run (`rates.json`, 8 vCPU, `-march=native`): C 5.67 M nonces/s on 8 threads, 0.79 M on one
+thread, Python 81 k nonces/s.
 
 ## Limits
 
@@ -87,15 +98,17 @@ the baseline. The 32-byte nonce output costs 24 vB more than the 8-byte counter 
   found in review were fixed on 6 December 2026: each grind attempt now draws a uniform 32-byte nonce from
   `os.urandom` into a zero-value `OP_RETURN` (paper, sec. 4.3; before: an 8-byte counter, under 2^38 values), and
   `derive_secrets` now redraws any secret whose acceptance windows would meet another one in its group, so all
-  windows are pairwise disjoint as the paper's key generation requires (checked: 0 overlaps in 150 vaults; the old
+  windows of a group are pairwise disjoint (the paper asks this for its one shared list; with one group per position
+  that is what the check needs) (checked: 0 overlaps in 150 vaults; the old
   derivation had 194 overlapping pairs in 5 vaults). One gap remains: inside an attempt the grinder counts
   nLockTime upwards for speed, so the trials of one attempt share their rho. The challenges stay unpredictable,
   but this is not literally one fresh uniform nonce per trial as in the formal signing algorithm.
 - The short signatures T_l carry a hash-type byte that the script does not pin. The paper's Appendix A.3 covers
-  other hash types for its construction; for our layout we only tested it: 0x02, 0x03 and 0x81 are rejected (J4).
+  other hash types for its construction; for our layout we only checked that changing that byte in an existing witness (0x02, 0x03, 0x81) breaks it (J4);
+  a forger who grinds with another hash type from the start was not tested.
 - Everything here is relay policy, not consensus: TRUC and P2A spends need Core 28.0 or later, 0-value anchors
-  Core 29.0 or later. Core's 31.0 release notes call 1p1c package relay over P2P "not yet reliable under
-  adversarial conditions".
+  Core 29.0 or later; a zero-fee non-TRUC parent in a 1p1c package (J1, J2) needs Core 31.0 or later. Core's 28.0
+  release notes call 1p1c package relay over P2P "not yet reliable under adversarial conditions".
 - Regtest only. Relay was tested on four local regtest nodes of one Core version (v0.4, below), not on signet or a
   real network. No GPU grinder, no external review.
 - The vault output must be confirmed before T is broadcast. A TRUC transaction may not spend an unconfirmed
@@ -112,7 +125,7 @@ day. So why not replace T with a newly ground, higher-fee version (RBF) instead 
 Because the limit is not the grind time, it is the one-time secrets. A new version of T is a new message, so the
 signer will in general open other committed entries. The PQSB paper's security statement assumes that each one-time key
 releases at most one signature (section 3, "Assumption on Π"), and the PQSB signer refuses a second spend of a
-lock because "it would show more openings" (`docs/p2wsh.md` in their repository). Scenario I2 also shows that
+lock because "it would show more openings" (`pqai-btc-everything/implementation-app/docs/p2wsh.md` in their repository). Scenario I2 also shows that
 T's witness cannot be carried over to a version that pays a fee: every such variant fails script verification.
 How much a second opening costs in bits depends on the layout and is not computed here.
 
@@ -133,8 +146,8 @@ does not touch mainnet; the convention here would change those spends to v3 with
 
 Of the 230 PQSB spends in the PQSB explorer list up to block 979,008 (https://quantum.espressosys.com/index.json,
 read 6 December 2026), 224 have the vault coin as their only input. Six also spend an ordinary coin in the same
-transaction to pay the fee, with change back: one P2TR and five P2WPKH coins. PQSB's own spend builder
-(`p2wsh_build_spend` in `qsb2/cli.py`, commit bf36c86) makes one input and one output and takes the fee from the
+transaction to pay the fee, with change back: one with a P2TR coin, five with one or two P2WPKH coins. PQSB's own spend builder
+(`p2wsh_build_spend` in `pqai-btc-everything/implementation-app/qsb2/cli.py`, commit bf36c86) makes one input and one output and takes the fee from the
 vault coin, so these six come from other tools. The six, all confirmed (checked on mempool.space):
 
 | txid | block | fee coin |
@@ -151,8 +164,8 @@ Scenario K rebuilds this on regtest. Whoever can sign for the fee coin can send 
 Core's default full RBF that conflict replaced the vault spend even though neither input signalled RBF (the six
 mainnet spends do signal it). After the next block the same vault spend is `missing-inputs`. The vault coin is
 still unspent, but its openings are public, and moving it needs a new grind and a second signature for the same
-lock, which the PQSB tool refuses (`docs/p2wsh.md`: "a second spend is refused: it would show more openings"). Reusing the
-published witness with another fee coin failed script verification. On regtest the vault spend with its fee coin was 1,211 vB
+lock, which the PQSB tool refuses (`implementation-app/docs/p2wsh.md`: "a second spend is refused: it would show more openings"). Reusing the
+published witness with another fee coin failed script verification. On regtest the vault spend with its fee coin was 1,212 vB
 (P2WPKH) and 1,201 vB (P2TR) at about 2.5 sat/vB, and the conflict paid 6,000 sat.
 
 Who can sign for the fee coin: today its owner, or a wallet that spends the same coin twice. Under a quantum
@@ -206,12 +219,12 @@ in G, below), and a miner with a quantum computer doesn't have to follow mempool
 the fee input needs a post-quantum signature in script, which means a soft fork. Until then this keeps the damage
 small, it doesn't remove it.
 
-## Measurements v0.4 (re-run 6 December 2026)
+## Measurements G and H (committed run, 6 December 2026)
 
 Bitcoin Core 32.1.0, regtest, `-minrelaytxfee=2` sat/vB,
-`incrementalrelayfee` 0.1 sat/vB and `blockmintxfee` 0.001 sat/vB (Core defaults). Initial run 5 December 2026,
-re-run on 6 December 2026 with the 32-byte random nonce and disjoint windows. One run each; numbers are from
-`results/scenarios.json` and `results/relay.json` of the committed re-run. The costs per block did not change.
+`incrementalrelayfee` 0.1 sat/vB and `blockmintxfee` 0.001 sat/vB (Core defaults). First measured on 5 December 2026
+(v0.4), re-run with the 32-byte random nonce and disjoint windows. Numbers are from `results/scenarios.json` and
+`results/relay.json` of the committed run. The costs per block did not change between runs.
 
 ### G. Repeated eviction (delay)
 
@@ -228,7 +241,7 @@ re-attach and right before the block, so we mine directly after it. Then the own
 | Owner's loss per round | the evicted coin, 3,800 sat (goes to the miner as part of the attacker's fee) |
 | T after eviction and after the block | stayed in the mempool every round; not mined in any of the 20 blocks |
 | Attacker's transaction | mined in every block |
-| Owner's re-attach (build, sign, submit) | 42 to 90 ms (median 45); submit alone 3 to 9 ms; accepted every round |
+| Owner's re-attach (build, sign, submit) | 40 to 48 ms (median 43); submit alone 2 to 3 ms; accepted every round |
 | After the attacker stopped | T and the child confirmed in the next block, wtxid unchanged, one grind |
 
 So yes, an attacker can delay confirmation, here 20 blocks out of 20. Per block of delay it cost him 18 sat and
@@ -249,7 +262,7 @@ instead of 18 sat. This is arithmetic from G2; only k = 1 and k = 2 were run. Ea
 13 coins fit in a TRUC child.
 
 G3, the other route: replacing the child through the keyless anchor. The attacker's own child needed at least
-3,850 sat against the owner's 3,800 (`insufficient fee` at equal fee). It replaced the owner's child, and T was
+3,849 sat against the owner's 3,800 (`insufficient fee` at equal fee). It replaced the owner's child, and T was
 **confirmed** in the next block, paid by the attacker. Replacing via the anchor does not delay the spend. The
 owner's coin stayed unspent; its key was shown, so the wallet has to spend it soon.
 
@@ -262,18 +275,18 @@ between runs.
 
 | Step | Result |
 |---|---|
-| H0. T alone on A | rejected on A (`min relay fee not met, 0 < 2250`), never seen on B or C |
-| H1. Package [T, C1] on A (C1 3,000 sat, 2.38 sat/vB) | `success`; T and C1 on B after 2.19 s, on C after 12.80 s (opportunistic 1p1c package relay) |
-| H2. Bump on A, C2 adds a 6,000-sat coin (9,000 sat, 6.78 sat/vB) | C2 replaced C1 on B after 6.68 s, on C after 15.71 s; T stayed on all three |
-| H3. Conflict submitted on C, spends C2's 3,000-sat coin (fee 9,018 sat, premium 18) | C2 evicted on B after 2.21 s, on A after 5.11 s; T stayed in all three mempools |
-| H4. Re-attach on A, C3 = shown 6,000-sat coin + fresh 12,000-sat coin (18,000 sat) | on B after 0.93 s, on C after 11.58 s |
+| H0. T alone on A | rejected on A (`min relay fee not met, 0 < 2252`), never seen on B or C |
+| H1. Package [T, C1] on A (C1 3,000 sat, 2.38 sat/vB) | `success`; T and C1 on B after 5.79 s, on C after 10.93 s (opportunistic 1p1c package relay) |
+| H2. Bump on A, C2 adds a 6,000-sat coin (9,000 sat, 6.78 sat/vB) | C2 replaced C1 on B after 6.68 s, on C after 17.68 s; T stayed on all three |
+| H3. Conflict submitted on C, spends C2's 3,000-sat coin (fee 9,018 sat, premium 18) | C2 evicted on B after 8.54 s, on A after 17.96 s; T stayed in all three mempools |
+| H4. Re-attach on A, C3 = shown 6,000-sat coin + fresh 12,000-sat coin (18,000 sat) | on B after 22.11 s, on C after 23.59 s |
 | H5. Node D connects to C after H4 | **did not** receive T or C3 within 30 s |
 | H6. One block mined on C | contains T and C3; confirmed on A, B, C and D (block on all nodes within 0.07 s); all mempools empty |
 
 What did not propagate: T on its own (by design, it pays zero fee), and nothing reached the late node D. Core
 does not hand its existing mempool to a new peer, and T cannot be re-announced on its own. A wallet has to
-re-submit the package to nodes that come online later. The initial v0.4 run (5 December) gave the same picture with
-other delays: package on C after 4.85 s, bump after 4.68 s, eviction on A after 18.14 s, re-attach on C after
+re-submit the package to nodes that come online later. The previous run on 6 December gave the same picture with other delays (package on C after 12.80 s, eviction on A
+after 5.11 s, re-attach on C after 11.58 s), and so did the initial v0.4 run (5 December): package on C after 4.85 s, bump after 4.68 s, eviction on A after 18.14 s, re-attach on C after
 5.46 s; two runs with an earlier version of the script gave 7.6 to 14.3 s on C. Only one Core version was tested;
 how older nodes on the real network treat zero-fee TRUC parents is still open.
 
@@ -285,4 +298,7 @@ how older nodes on the real network treat zero-fee TRUC parents is still open.
   The vault follows the construction in their paper. No PQSB code is used; the repository has no license file.
 - BIP 431 (TRUC) and BIP 433 (P2A) authors.
 
-No third-party code is included. MIT, see `LICENSE`.
+No third-party code is included. MIT, see `LICENSE`. The license covers the original code and text in this
+repository (`hvault/`, `grinder/`, `tools/`, `docs/`, `run.sh`, `README.md`, `proposal.md`). It does not cover
+third-party works that are referenced or credited above. `data/` holds public mainnet transaction data as read
+from the PQSB explorer and mempool.space.

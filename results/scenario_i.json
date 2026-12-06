@@ -5,7 +5,7 @@
    "funding_in_mempool": true,
    "package_msg": "transaction failed",
    "reasons": [
-    "TRUC-violation, version=3 tx ec56ac9431415ed496739ef3cafdcbea079724ea19d4b796326a35ca30029fc1 (wtxid=ebca53de53cdb56248ffcf186da1aaf9921b559660f1d67404fe3c5775e0c3dd) cannot spend from non-version=3 tx 7d5b98f9ba151947ec018e779d9a75e26329e14bfb3d0bf1a0f4856305917299 (wtxid=f64b624a189b4a340b2fa33bb0b9a7dfb511b70ba124f8b73aed366641e6864c)",
+    "TRUC-violation, version=3 tx a617d8d83895031668545d7d99f97bc3219f5e98dff5bda34734d16fe0273ce9 (wtxid=0eae1b1fd032c549cecf717e11faa4915439a71d1f9388936431117af252f84c) cannot spend from non-version=3 tx d12a8e5c6d40e389bf6920e239da3e4bd07473fa39f5c7e2e5b01487eddb43a4 (wtxid=bc5d77cae9b2277638fca6d0fc862b752d35adcdc7768d77b433982360ab101c)",
     "bad-txns-inputs-missingorspent"
    ],
    "parent_in_mempool": false,
@@ -34,6 +34,22 @@
   "untouched_T_with_child": {
    "package_msg": "success",
    "parent_confirmations": 1
+  }
+ },
+ "I3_consensus": {
+  "fee_paying_variant": {
+   "mined": false,
+   "error": "error code: -25\nerror message:\nTestBlockValidity failed: block-script-verify-flag-failed (Script failed an OP_CHECKSIGVERIFY operation), input 0 of f9f654398ead12393f1e090c03dd552abc5ee94f438a6c446ea1"
+  },
+  "short_sig_hashtype_0x02": {
+   "mined": false,
+   "error": "error code: -25\nerror message:\nTestBlockValidity failed: block-script-verify-flag-failed (Script failed an OP_CHECKSIGVERIFY operation), input 0 of e6c00055490e8ebc26c0a04e90126594a04187564435f7eae6f3"
+  },
+  "untouched_T_alone": {
+   "mined": true,
+   "error": null,
+   "block": "3e38380102cb57c8b4590ddd0471620e7757949de218938d8d4931fcf0aaacc6",
+   "confirmations": 1
   }
  },
  "node": "/Satoshi:32.1.0/"

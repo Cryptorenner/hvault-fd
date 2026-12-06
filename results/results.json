@@ -19,9 +19,32 @@
   "ops": 191
  },
  "grinder": {
-  "python_per_s": 63000,
-  "c_1_thread_per_s": 850000,
-  "c_8_threads_per_s": 5840000.0
+  "D": [
+   57,
+   59,
+   59,
+   59,
+   59,
+   59
+  ],
+  "cpus": 8,
+  "python": {
+   "tries": 40000,
+   "seconds": 0.49,
+   "per_s": 81279
+  },
+  "c_1_thread": {
+   "threads": 1,
+   "tries": 8388608,
+   "seconds": 10.64,
+   "per_s": 788683
+  },
+  "c_all_threads": {
+   "threads": 8,
+   "tries": 67108864,
+   "seconds": 11.83,
+   "per_s": 5671766
+  }
  },
  "levels": [
   {
@@ -36,7 +59,7 @@
    "signer_log2": 16.1,
    "forgery_bits": 42.0,
    "forgery_bits_grover": 21.0,
-   "expected_s_8_threads": 0.0
+   "expected_s_all_threads": 0.0
   },
   {
    "D": [
@@ -50,7 +73,7 @@
    "signer_log2": 24.1,
    "forgery_bits": 50.0,
    "forgery_bits_grover": 25.0,
-   "expected_s_8_threads": 3.0
+   "expected_s_all_threads": 3.1
   },
   {
    "D": [
@@ -64,7 +87,7 @@
    "signer_log2": 32.1,
    "forgery_bits": 58.0,
    "forgery_bits_grover": 29.0,
-   "expected_s_8_threads": 771.2
+   "expected_s_all_threads": 794.0
   }
  ],
  "bench_demo": {
@@ -79,16 +102,33 @@
   "h": 6,
   "n": 20,
   "threads": 8,
+  "nonce_bytes": 32,
+  "date": "2026-12-06",
   "runs": [
    {
     "outer": 0,
+    "found": false,
+    "tries": 4294967296,
+    "seconds": 869.0,
+    "locktime": null
+   },
+   {
+    "outer": 1,
+    "found": false,
+    "tries": 4294967296,
+    "seconds": 689.0,
+    "locktime": null
+   },
+   {
+    "outer": 2,
     "found": true,
-    "tries": 457905497,
-    "seconds": 79.0,
-    "locktime": 451792686
+    "tries": 252357570,
+    "seconds": 42.1,
+    "locktime": 250695358
    }
   ],
-  "total_s": 79.0
+  "total_s": 1600.1,
+  "c_rate_per_s": 5526087
  },
  "relay": {
   "nodes": {
@@ -105,7 +145,7 @@
    "C": 1
   },
   "H0_parent_alone_on_A": {
-   "result": "min relay fee not met, 0 < 2250",
+   "result": "min relay fee not met, 0 < 2252",
    "on_B": false,
    "on_C": false
   },
@@ -113,21 +153,21 @@
    "package_msg": "success",
    "child_fee": 3000,
    "pkg_rate": 2.38,
-   "s_to_B": 2.19,
-   "s_to_C": 12.8
+   "s_to_B": 5.79,
+   "s_to_C": 10.93
   },
   "H2_bump": {
    "child_fee": 9000,
-   "pkg_rate": 6.78,
+   "pkg_rate": 6.77,
    "s_to_B": 6.68,
-   "s_to_C": 15.71,
+   "s_to_C": 17.68,
    "parent_on_all": true
   },
   "H3_conflict_from_C": {
    "attacker_fee": 9018,
    "premium": 18,
-   "s_to_B": 2.21,
-   "s_to_A": 5.11,
+   "s_to_B": 8.54,
+   "s_to_A": 17.96,
    "parent_still_on": {
     "A": true,
     "B": true,
@@ -137,8 +177,8 @@
   "H4_reattach": {
    "package_msg": "success",
    "child_fee": 18000,
-   "s_to_B": 0.93,
-   "s_to_C": 11.58
+   "s_to_B": 22.11,
+   "s_to_C": 23.59
   },
   "H5_late_node_D": {
    "waited_s": 30,
@@ -166,7 +206,7 @@
   "topology_end": {
    "A": [
     [
-     "127.0.0.1:40102",
+     "127.0.0.1:58856",
      "in"
     ]
    ],
@@ -176,7 +216,7 @@
      "out"
     ],
     [
-     "127.0.0.1:40518",
+     "127.0.0.1:52060",
      "in"
     ]
    ],
@@ -186,7 +226,7 @@
      "out"
     ],
     [
-     "127.0.0.1:47910",
+     "127.0.0.1:41476",
      "in"
     ]
    ],
@@ -201,15 +241,15 @@
  },
  "scenarios": {
   "A0_control": {
-   "vsize": 1113,
+   "vsize": 1112,
    "fee": 3500,
-   "rate": 3.14,
+   "rate": 3.15,
    "accepted": true,
    "confirmations": 1,
    "witness_items": 31
   },
   "A_baseline": {
-   "vsize": 1113,
+   "vsize": 1112,
    "fee": 1100,
    "rate": 0.99,
    "accepted": false,
@@ -246,11 +286,11 @@
    "parent_confirmations": 1
   },
   "D_keepalive": {
-   "parent_vsize": 1126,
+   "parent_vsize": 1125,
    "parent_fee": 2281,
    "parent_rate": 2.03,
    "parent_alone_accepted": true,
-   "child_fee": 5382,
+   "child_fee": 5376,
    "after_snipe": {
     "parent": true,
     "child": false
@@ -262,21 +302,21 @@
    "tampered_recipient": [
     "transaction failed",
     [
-     "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 978983f95242b568e7780d77c74e61cc766f7abc0b14af12528d8fe4959c0b3f (wtxid 6d26c027707d706ef72b3fb9bddd3a04c496f23823c8aa05785036ab3838b1ef), spending 11a42cd1193458c49ef82746b4439b30a08106523bf087bb700e906fc0feb4ff:1",
+     "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 85c65133555c6351a3295d70c8dd97470f89e6fdabd2c9064bb8efee532533e2 (wtxid 07e6b6067963f82d301d7684ef7ad399aaa74a8be30488e53736392615c5f3eb), spending 5535f228c2aa7fb0267d9b672b4fef0a57726ee2ef862c41904eac11d53bb500:0",
      "bad-txns-inputs-missingorspent"
     ]
    ],
    "index_out_of_range": [
     "transaction failed",
     [
-     "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation), input 0 of 5fdc8f911c681e943347b19af42a9d25c0f45f854fbeffe117e00f96a1c92677 (wtxid a52ef466b083c1a71854642956b13b9bbd4b5ec457ededd49c66fa3c2f48030b), spending 11a42cd1193458c49ef82746b4439b30a08106523bf087bb700e906fc0feb4ff:1",
+     "mempool-script-verify-flag-failed (Script failed an OP_VERIFY operation), input 0 of 32b40db7791db4503fed6e269e11f7f29c1675cbc0fe32919815c0f05c966308 (wtxid 9650b3d06d23702ba0d5a41c002d7e6f0fb533a79a31a7fd9b39eeaaa7db1155), spending 5535f228c2aa7fb0267d9b672b4fef0a57726ee2ef862c41904eac11d53bb500:0",
      "bad-txns-inputs-missingorspent"
     ]
    ],
    "sigma_from_other_group": [
     "transaction failed",
     [
-     "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of 5fdc8f911c681e943347b19af42a9d25c0f45f854fbeffe117e00f96a1c92677 (wtxid 1ad4be10fdde3f6eac913d56607d1ed741b967df78731c1c8e5f1ae37b9ef8dc), spending 11a42cd1193458c49ef82746b4439b30a08106523bf087bb700e906fc0feb4ff:1",
+     "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of 32b40db7791db4503fed6e269e11f7f29c1675cbc0fe32919815c0f05c966308 (wtxid 9f76dd4dc430414175bf61e6ae564baf71bde78f82883359247b397204c4bb59), spending 5535f228c2aa7fb0267d9b672b4fef0a57726ee2ef862c41904eac11d53bb500:0",
      "bad-txns-inputs-missingorspent"
     ]
    ],
@@ -317,7 +357,7 @@
     "parent": true,
     "child": false
    },
-   "reattach_ms": 43,
+   "reattach_ms": 39,
    "reattach_msg": "success",
    "package_in_mempool_2": true,
    "child2_fee": 6000,
@@ -340,7 +380,7 @@
    "F2_vault_coin_child": {
     "child_vsize": 1154,
     "truc_child_limit": 1000,
-    "msg": "TRUC-violation, version=3 child tx 4298a747138343f4cfb47182c96ec026a38924180dcb67475d21c7c3a57de4c2 (wtxid=5fad7de08ba0ca16a2c48bf7d44234c57add780e3857b013a6f8841a225e0d5c) is too big: 1154 > 1000 virtual bytes",
+    "msg": "TRUC-violation, version=3 child tx 6abcf9457aa27fa0de39810be0ab904395a22206fdb4d1ba264fb614de2558a0 (wtxid=0f5e65b08ae04f3d87d28bf86af71f94869cde269e7ce713b37f240e59b1f64a) is too big: 1154 > 1000 virtual bytes",
     "errors": [
      "min relay fee not met, 0 < 2252",
      "bad-txns-inputs-missingorspent"
@@ -386,7 +426,7 @@
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 178,
+      "conflict_vsize": 177,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
       "premium": 18,
@@ -401,14 +441,14 @@
       "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 45
+      "reattach_ms": 41
      },
      {
       "round": 2,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 178,
+      "conflict_vsize": 177,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
       "premium": 18,
@@ -423,14 +463,14 @@
       "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 44
+      "reattach_ms": 40
      },
      {
       "round": 3,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 178,
+      "conflict_vsize": 177,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
       "premium": 18,
@@ -442,10 +482,10 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 45
+      "reattach_ms": 43
      },
      {
       "round": 4,
@@ -464,7 +504,7 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 3,
+      "submit_ms": 2,
       "reattach_msg": "success",
       "reattach_ok": true,
       "reattach_ms": 45
@@ -489,14 +529,14 @@
       "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 45
+      "reattach_ms": 47
      },
      {
       "round": 6,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 177,
+      "conflict_vsize": 178,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
       "premium": 18,
@@ -508,7 +548,7 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
       "reattach_ms": 45
@@ -552,13 +592,35 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 2,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 47
+      "reattach_ms": 41
      },
      {
       "round": 9,
+      "honest_child_vsize": 135,
+      "honest_child_fee": 3800,
+      "honest_pkg_rate": 3.01,
+      "conflict_vsize": 177,
+      "conflict_at_equal_fee": "insufficient fee",
+      "attacker_min_fee": 3818,
+      "premium": 18,
+      "premium_floor_incremental": 18,
+      "attacker_net_sats": -18,
+      "honest_coin_lost_sats": 3800,
+      "child_evicted": true,
+      "parent_in_mempool_after_eviction": true,
+      "parent_in_block": false,
+      "conflict_in_block": true,
+      "parent_in_mempool_after_block": true,
+      "submit_ms": 3,
+      "reattach_msg": "success",
+      "reattach_ok": true,
+      "reattach_ms": 42
+     },
+     {
+      "round": 10,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
@@ -577,35 +639,35 @@
       "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 44
-     },
-     {
-      "round": 10,
-      "honest_child_vsize": 135,
-      "honest_child_fee": 3800,
-      "honest_pkg_rate": 3.01,
-      "conflict_vsize": 177,
-      "conflict_at_equal_fee": "insufficient fee",
-      "attacker_min_fee": 3818,
-      "premium": 18,
-      "premium_floor_incremental": 18,
-      "attacker_net_sats": -18,
-      "honest_coin_lost_sats": 3800,
-      "child_evicted": true,
-      "parent_in_mempool_after_eviction": true,
-      "parent_in_block": false,
-      "conflict_in_block": true,
-      "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
-      "reattach_msg": "success",
-      "reattach_ok": true,
-      "reattach_ms": 46
+      "reattach_ms": 47
      },
      {
       "round": 11,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
+      "conflict_vsize": 178,
+      "conflict_at_equal_fee": "insufficient fee",
+      "attacker_min_fee": 3818,
+      "premium": 18,
+      "premium_floor_incremental": 18,
+      "attacker_net_sats": -18,
+      "honest_coin_lost_sats": 3800,
+      "child_evicted": true,
+      "parent_in_mempool_after_eviction": true,
+      "parent_in_block": false,
+      "conflict_in_block": true,
+      "parent_in_mempool_after_block": true,
+      "submit_ms": 2,
+      "reattach_msg": "success",
+      "reattach_ok": true,
+      "reattach_ms": 42
+     },
+     {
+      "round": 12,
+      "honest_child_vsize": 135,
+      "honest_child_fee": 3800,
+      "honest_pkg_rate": 3.01,
       "conflict_vsize": 177,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
@@ -618,39 +680,17 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 9,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 90
-     },
-     {
-      "round": 12,
-      "honest_child_vsize": 135,
-      "honest_child_fee": 3800,
-      "honest_pkg_rate": 3.01,
-      "conflict_vsize": 178,
-      "conflict_at_equal_fee": "insufficient fee",
-      "attacker_min_fee": 3818,
-      "premium": 18,
-      "premium_floor_incremental": 18,
-      "attacker_net_sats": -18,
-      "honest_coin_lost_sats": 3800,
-      "child_evicted": true,
-      "parent_in_mempool_after_eviction": true,
-      "parent_in_block": false,
-      "conflict_in_block": true,
-      "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
-      "reattach_msg": "success",
-      "reattach_ok": true,
-      "reattach_ms": 44
+      "reattach_ms": 41
      },
      {
       "round": 13,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 178,
+      "conflict_vsize": 177,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
       "premium": 18,
@@ -662,17 +702,17 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 44
+      "reattach_ms": 41
      },
      {
       "round": 14,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 178,
+      "conflict_vsize": 177,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
       "premium": 18,
@@ -706,7 +746,7 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 2,
       "reattach_msg": "success",
       "reattach_ok": true,
       "reattach_ms": 48
@@ -728,17 +768,17 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 44
+      "reattach_ms": 45
      },
      {
       "round": 17,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 178,
+      "conflict_vsize": 177,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
       "premium": 18,
@@ -750,17 +790,17 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 54
+      "reattach_ms": 43
      },
      {
       "round": 18,
       "honest_child_vsize": 135,
       "honest_child_fee": 3800,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 178,
+      "conflict_vsize": 177,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 3818,
       "premium": 18,
@@ -772,10 +812,10 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 57
+      "reattach_ms": 43
      },
      {
       "round": 19,
@@ -794,10 +834,10 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 47
+      "reattach_ms": 44
      },
      {
       "round": 20,
@@ -816,10 +856,10 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 44
+      "reattach_ms": 45
      }
     ],
     "blocks_delayed": 20,
@@ -827,7 +867,7 @@
     "attacker_net_per_block_max": -18,
     "attacker_net_total": -360,
     "honest_coins_lost_total": 76000,
-    "reattach_ms_max": 90,
+    "reattach_ms_max": 48,
     "parent_wtxid_unchanged": true,
     "vault_grinds": 1,
     "final_parent_confirmations": 1,
@@ -858,10 +898,10 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 84
+      "reattach_ms": 78
      },
      {
       "round": 2,
@@ -880,17 +920,17 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 109
+      "reattach_ms": 82
      },
      {
       "round": 3,
       "honest_child_vsize": 203,
       "honest_child_fee": 4000,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 177,
+      "conflict_vsize": 178,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 4018,
       "premium": 18,
@@ -902,10 +942,10 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 83
+      "reattach_ms": 85
      },
      {
       "round": 4,
@@ -924,17 +964,17 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 80
+      "reattach_ms": 81
      },
      {
       "round": 5,
       "honest_child_vsize": 203,
       "honest_child_fee": 4000,
       "honest_pkg_rate": 3.01,
-      "conflict_vsize": 177,
+      "conflict_vsize": 178,
       "conflict_at_equal_fee": "insufficient fee",
       "attacker_min_fee": 4018,
       "premium": 18,
@@ -946,10 +986,10 @@
       "parent_in_block": false,
       "conflict_in_block": true,
       "parent_in_mempool_after_block": true,
-      "submit_ms": 4,
+      "submit_ms": 3,
       "reattach_msg": "success",
       "reattach_ok": true,
-      "reattach_ms": 82
+      "reattach_ms": 75
      }
     ],
     "blocks_delayed": 5,
@@ -957,7 +997,7 @@
     "attacker_net_per_block_max": -2018,
     "attacker_net_total": -10090,
     "honest_coins_lost_total": 10000,
-    "reattach_ms_max": 109,
+    "reattach_ms_max": 85,
     "parent_wtxid_unchanged": true,
     "vault_grinds": 1,
     "final_parent_confirmations": 1,
@@ -967,8 +1007,8 @@
     "honest_child_fee": 3800,
     "attacker_child_vsize": 151,
     "at_equal_fee": "insufficient fee",
-    "attacker_min_fee": 3850,
-    "attacker_pkg_rate": 3.02,
+    "attacker_min_fee": 3849,
+    "attacker_pkg_rate": 3.01,
     "after": {
      "parent": true,
      "honest_child": false,
@@ -981,74 +1021,74 @@
   "grinds": [
    {
     "tag": "A0",
-    "tries": 5567872,
-    "seconds": 1.41,
+    "tries": 12498120,
+    "seconds": 2.5,
     "nonces_rho_used": 1
    },
    {
     "tag": "A",
-    "tries": 9314755,
-    "seconds": 2.0,
+    "tries": 6663206,
+    "seconds": 1.52,
     "nonces_rho_used": 1
    },
    {
     "tag": "B",
-    "tries": 35365802,
-    "seconds": 6.51,
+    "tries": 59900256,
+    "seconds": 10.36,
     "nonces_rho_used": 1
    },
    {
     "tag": "C",
-    "tries": 18395396,
-    "seconds": 3.45,
+    "tries": 12861996,
+    "seconds": 2.5,
     "nonces_rho_used": 1
    },
    {
     "tag": "D",
-    "tries": 85908945,
-    "seconds": 14.85,
+    "tries": 12398278,
+    "seconds": 2.41,
     "nonces_rho_used": 1
    },
    {
     "tag": "N",
-    "tries": 1996171,
-    "seconds": 0.77,
+    "tries": 23511599,
+    "seconds": 4.13,
     "nonces_rho_used": 1
    },
    {
     "tag": "E",
-    "tries": 5947560,
-    "seconds": 1.51,
+    "tries": 1619448,
+    "seconds": 0.69,
     "nonces_rho_used": 1
    },
    {
     "tag": "F",
-    "tries": 11141526,
-    "seconds": 2.39,
+    "tries": 17919857,
+    "seconds": 3.26,
     "nonces_rho_used": 1
    },
    {
     "tag": "F2-child",
-    "tries": 308961,
-    "seconds": 0.47,
+    "tries": 13421732,
+    "seconds": 2.64,
     "nonces_rho_used": 1
    },
    {
     "tag": "G1",
-    "tries": 13685211,
-    "seconds": 2.77,
+    "tries": 1600635,
+    "seconds": 0.71,
     "nonces_rho_used": 1
    },
    {
     "tag": "G2",
-    "tries": 20025066,
-    "seconds": 3.93,
+    "tries": 46390894,
+    "seconds": 8.5,
     "nonces_rho_used": 1
    },
    {
     "tag": "G3",
-    "tries": 12514451,
-    "seconds": 2.68,
+    "tries": 7487059,
+    "seconds": 1.71,
     "nonces_rho_used": 1
    }
   ]
@@ -1065,8 +1105,8 @@
   }
  },
  "cost": {
-  "baseline_vsize": 1113,
+  "baseline_vsize": 1112,
   "fd_vsize": 1277,
-  "overhead_pct": 14.7
+  "overhead_pct": 14.8
  }
 }

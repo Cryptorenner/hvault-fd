@@ -3,7 +3,7 @@
 """P2WSH hash-based one-time vault.
 
 Distance predicate with its ECDSA realisation from Espresso Systems, "Practical Quantum Safe Bitcoin"
-(Dec. 2026), sec. 5.2-5.4 and 6, implemented from the paper; no PQSB code used. The layout below is simpler
+(Dec. 2026), sec. 5.2 and 6, implemented from the paper; no PQSB code used. The layout below is simpler
 than PQSB-segwit (fixed group per position instead of pool and pins), so at equal signing work the forgery
 target is about 22 bits lower. Not audited.
 

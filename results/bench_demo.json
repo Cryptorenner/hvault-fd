@@ -10,14 +10,31 @@
  "h": 6,
  "n": 20,
  "threads": 8,
+ "nonce_bytes": 32,
+ "date": "2026-12-06",
  "runs": [
   {
    "outer": 0,
+   "found": false,
+   "tries": 4294967296,
+   "seconds": 869.0,
+   "locktime": null
+  },
+  {
+   "outer": 1,
+   "found": false,
+   "tries": 4294967296,
+   "seconds": 689.0,
+   "locktime": null
+  },
+  {
+   "outer": 2,
    "found": true,
-   "tries": 457905497,
-   "seconds": 79.0,
-   "locktime": 451792686
+   "tries": 252357570,
+   "seconds": 42.1,
+   "locktime": 250695358
   }
  ],
- "total_s": 79.0
+ "total_s": 1600.1,
+ "c_rate_per_s": 5526087
 }

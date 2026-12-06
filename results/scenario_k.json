@@ -2,7 +2,7 @@
  "K1_fee_coin_p2wpkh_in_T": {
   "fee_coin_type": "p2wpkh",
   "fee_coin_spk_len": 22,
-  "T_vsize": 1211,
+  "T_vsize": 1212,
   "T_fee": 3000,
   "T_rate": 2.48,
   "T_inputs": 2,
@@ -15,7 +15,7 @@
   "conflict_fee": 6000,
   "conflict": {
    "accepted": true,
-   "txid": "9b4429e817070839a9b8fae01a3d50abd4f6406fbb0fc2c3a8c191ebeec81142"
+   "txid": "3566792ef8957f911c4510d03f940e9537121f74aa46347d8e54968819eac149"
   },
   "T_in_mempool_after_conflict": false,
   "conflict_confirmations": 1,
@@ -45,7 +45,7 @@
   "conflict_fee": 6000,
   "conflict": {
    "accepted": true,
-   "txid": "2e8dce0db3828c94a1621741cdf69da0f5f63705ae75753aeaad893f09622440"
+   "txid": "ed7eb6099eb232cc05dc067da62e727475eebe5df95f2e6b7d9e93c38a3f6a41"
   },
   "T_in_mempool_after_conflict": false,
   "conflict_confirmations": 1,
@@ -60,7 +60,7 @@
   }
  },
  "K3_fee_coin_in_child": {
-  "T_vsize": 1125,
+  "T_vsize": 1126,
   "T_fee": 0,
   "package_C1": {
    "package_msg": "success",
@@ -72,7 +72,7 @@
   },
   "conflict": {
    "accepted": true,
-   "txid": "c0449031a23faab4cb7762a5c5377a80c709c26932e34279d993bb93d439963f"
+   "txid": "139e5c249101b0d649bdc6275f51153181cbc9ecca88a7cbe9163a1b896f5809"
   },
   "after_conflict": {
    "T_in_mempool": true,

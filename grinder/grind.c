@@ -92,11 +92,12 @@ static void rdu256(FILE *f, u256 *v) { uint8_t b[32]; rdhex(f, b, 32); for (int 
 int main(int argc, char **argv) {
     if (argc < 5) { fprintf(stderr, "usage: grind job start count threads\n"); return 1; }
     FILE *f = fopen(argv[1], "r"); START = strtoull(argv[2], 0, 0); COUNT = strtoull(argv[3], 0, 0); NT = atoi(argv[4]);
-    if (fscanf(f, "%d", &H) != 1 || H > MAXH) return 2;
+    if (!f || NT < 1 || NT > 256 || COUNT > (1ULL << 32) || START > (1ULL << 32) - COUNT) { fprintf(stderr, "bad arguments\n"); return 1; }
+    if (fscanf(f, "%d", &H) != 1 || H < 1 || H > MAXH) return 2;
     for (int k = 0; k <= H; k++) { for (int i = 0; i < 8; i++) if (fscanf(f, "%x", &C[k].mid[i]) != 1) return 2;
-        unsigned long long dn; if (fscanf(f, "%llu %d", &dn, &C[k].nrem) != 2) return 2; C[k].done = dn; rdhex(f, C[k].rem, C[k].nrem); }
-    for (int l = 0; l < H; l++) { rdu256(f, &LIM[l]); if (fscanf(f, "%d", &NV[l]) != 1 || NV[l] > MAXV) return 2; for (int i = 0; i < NV[l]; i++) rdu256(f, &V[l][i]); }
-    pthread_t th[256]; for (long i = 0; i < NT; i++) pthread_create(&th[i], 0, worker, (void *)(uintptr_t)i);
+        unsigned long long dn; if (fscanf(f, "%llu %d", &dn, &C[k].nrem) != 2 || C[k].nrem < 0 || C[k].nrem > 63) return 2; C[k].done = dn; rdhex(f, C[k].rem, C[k].nrem); }
+    for (int l = 0; l < H; l++) { rdu256(f, &LIM[l]); if (fscanf(f, "%d", &NV[l]) != 1 || NV[l] < 1 || NV[l] > MAXV) return 2; for (int i = 0; i < NV[l]; i++) rdu256(f, &V[l][i]); }
+    pthread_t th[256]; for (long i = 0; i < NT; i++) if (pthread_create(&th[i], 0, worker, (void *)(uintptr_t)i)) { fprintf(stderr, "pthread_create failed\n"); return 3; }
     for (int i = 0; i < NT; i++) pthread_join(th[i], 0);
     if (atomic_load(&found)) printf("HIT %llu %llu\n", (unsigned long long)atomic_load(&hit_lt), (unsigned long long)atomic_load(&tried));
     else printf("NONE %llu\n", (unsigned long long)atomic_load(&tried));
