@@ -11,6 +11,8 @@ H = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 IP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'scenario_i.json')
 I = json.load(open(IP))
 I1, I2 = I['I1_unconfirmed_funding'], I['I2_binding']
+J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'scenario_j.json')))
+J1, J2, J3, J4 = J['J1_plain_cpfp_v2'], J['J2_v2_ephemeral_anchor'], J['J3_pinning_without_truc'], J['J4_witness_mutation']
 checks = {
     'A0 mined': A0['accepted'] and A0['confirmations'] == 1,
     'A rejected': not A['accepted'],
@@ -56,6 +58,14 @@ checks = {
     'I2 witness not reusable for a fee-paying variant': all(not I2[k]['allowed'] and 'script-verify' in (I2[k]['reason'] or '')
         for k in ('v3_fee_inside', 'v2_fee_inside_no_anchor', 'v2_fee_inside_with_anchor')),
     'I2 untouched T mined with child': I2['untouched_T_with_child']['parent_confirmations'] == 1,
+    'J1 plain v2 CPFP on the owner output rescues a frozen and a zero-fee spend': all(
+        J1[k]['package_msg'] == 'success' and J1[k]['parent_confirmations'] == 1 for k in ('frozen_1_01_sat_vb', 'zero_fee')),
+    'J2 v2 zero-fee parent with 0-value P2A relays as a package': J2['package_msg'] == 'success' and J2['parent_confirmations'] == 1,
+    'J3 v2 anchor pinned by a large child: owner rejected below the attacker fee': J3['attacker_package']['package_msg'] == 'success'
+        and all(not J3[k]['in_mempool'][0] and any('insufficient fee' in r for r in J3[k]['reasons'])
+                for k in ('owner_small_child', 'owner_child_fee_40000')),
+    'J4 every witness or field mutation rejected': all(r['package_msg'] != 'success' for k, r in J4.items() if k != 'untouched'),
+    'J4 untouched T mined': J4['untouched']['package_msg'] == 'success' and J4['untouched']['parent_confirmations'] == 1,
 }
 bad = [k for k, ok in checks.items() if not ok]
 for k, ok in checks.items(): print(('ok   ' if ok else 'FAIL ') + k)

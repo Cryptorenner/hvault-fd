@@ -49,8 +49,12 @@ second time. The overhead on the vault spend is 13 vB; the child adds 151 vB.
 
 ### 1.2 Why it matters
 
-1. **Stuck spend, no fix.** If the mempool fee floor rises between grind and broadcast, the spend does not
-   relay. The only repair is a new witness, which is forbidden.
+1. **Stuck spend.** If the mempool fee floor rises between grind and broadcast, the spend does not relay on its
+   own, and RBF would need a new witness, which is forbidden. If the spend pays to an output the owner controls,
+   an ordinary v2 child of that output can still bump it through 1p1c package relay, even at zero fee
+   **[verified]** scenario J1, Core 32.1. That repair is not available when no output belongs to the fee payer,
+   it spends the key of the payment or change output in the mempool, and it can be pinned by anyone else who can
+   spend an output of the spend (J3).
 2. **In-flight time is security.** For relayable hash-vault spends the forger works while the spend is
    unconfirmed. A spend that waits in the mempool because its frozen fee is too low gives the forger more time,
    and the owner cannot react. **[assumption]** follows from the PQSB argument in 1.1.
@@ -119,6 +123,8 @@ These are open for discussion and untested.
 | Anyone can spend the anchor | A stranger can attach his own child spending the anchor. It conflicts with the owner's child on the same input, so it is an ordinary replacement and must pay more; a stranger can only raise the package fee. TRUC limits his child to 1,000 vB and forbids it other unconfirmed parents, which bounds absolute-fee pinning (BIP 431). Sibling eviction only matters for a second child that spends another output of T (the payment), i.e. the recipient. | [cited] BIP 431/433 design; [verified] G3: an attacker's anchor child needed 3,850 sat against the owner's 3,800 and T confirmed, paid by him; [assumption] no new pinning vector for this case |
 | Fee-input sniping (quantum) | C's fee input is an ordinary ECDSA input. A quantum attacker could derive its key and double-spend it, evicting C. With the rules in 3.1 his transaction must pay more than C's whole fee, but the stolen coin covers almost all of it: his net cost is the replacement premium, 18 sat at 0.1 sat/vB incremental relay fee, while the owner loses the coin. The owner re-attaches a new child to the same T. Not removed. | [verified] regtest, scenarios C, E, G; relay of eviction and re-attach [verified] on four local regtest nodes (H) |
 | Repeated eviction (delay) | One recovered key per block keeps T out of every block: 20 of 20 blocks in G1, at 18 sat net per block for the attacker and 3,800 sat (one coin) per block for the owner. With the fee split over two coins and one key per block the attacker pays 2,018 sat per block (G2). T confirmed in the next block once he stopped. Whether a key can be recovered between re-attach and the next block is not measured. | [verified] regtest, single node (G); key-recovery race [assumption] |
+| Why TRUC and not v2 | A v2 zero-fee parent with a 0-value P2A also relays as a package (J2), and v2 avoids the confirmed-funding rule. But anyone can then attach a large child to the anchor and pin the spend: in J3 a 40,166 vB child at 2.0 sat/vB made the owner's 40,000-sat child fail. TRUC caps such a child at 1,000 vB. | [verified] J2, J3; [cited] BIP 431 |
+| Policy, not consensus | T is consensus-valid in any form; its relay depends on TRUC, P2A and ephemeral-dust policy (Core 28.0 and 29.0 or later) and on 1p1c package relay, which Core's 31.0 release notes call not yet reliable under adversarial conditions. | [cited] Bitcoin Core release notes 28.0, 29.0, 31.0 |
 | Confirmed funding | T can only be broadcast with its child once the vault output is confirmed (BIP 431 rules 2 and 3). A lock funded and spent at once waits one block. | [verified] I1: rejected with `TRUC-violation` while the v2 funding was unconfirmed, the same bytes accepted and mined one block later |
 | Re-grinding instead of a child | A higher-fee version of T is a new message and in general opens other committed entries, which the scheme's bound does not cover (see 1.1). T's witness cannot be reused for a fee-paying variant. Faster grinding does not change this. How many bits a second opening costs depends on the layout; not computed here. | [cited] PQSB paper sec. 3, PQSB docs; [verified] I2: v3 and v2 variants with a fee, with or without anchor, all fail script verification |
 | Competing forged spend | A forger who finds T' must outbid T's package. With FD the owner can respond by bumping C; without FD the owner cannot respond at all. | [assumption] |
@@ -228,6 +234,10 @@ position, instead of PQSB's pool with pins. The forger therefore has one arrange
 factor of n^h (about 26 bits), versus about 48 bits for PQSB. At equal signing work our forgery target is about
 22 bits lower: 2^32.1 signer trials buy 58 bits here, versus 80 bits for PQSB-segwit at 2^31.8 **[cited]** PQSB README,
 04.12.2026. The bound uses the paper's lemma for the relaxed predicate; we did not re-derive it. **[assumption]**
+Two further deviations from the paper's model: our nonce is a sequential nLockTime plus an 8-byte counter, not the
+uniform 256-bit nonce of the proof (the paper treats predictable nonces as outside its model, Remark 3), and our
+key derivation does not enforce the pairwise disjoint acceptance windows the paper's key generation requires
+(about 13% of adjacent windows overlap for the demo secrets). **[verified]** by reading the code and the paper.
 
 | Level D | Signer work (expected nonces) | Forgery target (classical) | Time on this box (8 vCPU, C) |
 |---|---|---|---|
@@ -244,7 +254,7 @@ Grinder rates measured on the box: Python 63,000 nonces/s; C 0.85 M nonces/s on 
 | Scenario (regtest, 05.12.2026) | Result |
 |---|---|
 | A0. Control: v2, fee 3,500 sat inside the vault spend | Accepted, mined; 1,088 vB, 3.2 sat/vB |
-| A. Baseline: v2, fee frozen at 1.01 sat/vB, floor now 2 sat/vB | Rejected, "min relay fee not met". Only repair: a second grind and witness. |
+| A. Baseline: v2, fee frozen at 1.01 sat/vB, floor now 2 sat/vB | Rejected alone, "min relay fee not met". Repair by RBF would need a second grind and witness; plain CPFP from an owner-controlled output works (J1). |
 | B. FD ephemeral: v3, fee 0, 0-value P2A (1,102 vB, of which 13 vB anchor) | T alone rejected (expected); package [T, C1] "success", C1 151 vB, 3,760 sat, 3.0 sat/vB; C1 replaced by C2, 10,025 sat, 8.0 sat/vB; T's wtxid unchanged; mined, one grind |
 | C. Fee-input sniping on B | C evicted, T stayed in this node's mempool; new child with another fee input accepted for the same T bytes; mined |
 | D. FD keep-alive: v3, T pays 2.07 sat/vB + 240-sat P2A | T alone accepted; after sniping T stayed, child evicted; mined |
@@ -253,6 +263,7 @@ Grinder rates measured on the box: Python 63,000 nonces/s; C 0.85 M nonces/s on 
 | G. Repeated eviction (v0.4) | T delayed 20 of 20 blocks; attacker net 18 sat per block (one coin per child) or 2,018 sat (two coins); owner loses the evicted coin; anchor route confirms T |
 | H. Multi-node relay (v0.4) | 4 local nodes: package, bump, eviction, re-attach relayed over two hops in 2 to 18 s; late node got nothing; block on C confirmed T everywhere |
 | I. Preconditions and binding (review fixes) | I1: unconfirmed v2 funding, package rejected (`TRUC-violation`), accepted and mined after one block. I2: T's witness reused with a fee inside (v3 or v2, with or without anchor): all fail script verification; untouched T mined with its child |
+| J. Alternatives and mutation (review 2) | J1: v2 spend paying to an owner key, frozen fee or zero fee, rescued by a v2 child of that output. J2: v2 zero-fee parent with a 0-value P2A relays as a package (no TRUC needed). J3: on a v2 anchor parent a third party's 40,166 vB child at 2.0 sat/vB blocks the owner, whose 40,000-sat child is rejected. J4: hashtype-byte, output-order and anchor-value mutations of T rejected by script, nSequence change rejected as non-final |
 | N. Negative tests | Changed recipient: rejected (failed CHECKSIG, NULLFAIL). Out-of-range entry index: rejected (OP_VERIFY). Entry from another group: rejected (OP_EQUALVERIFY). Unchanged reference: accepted. |
 
 Cost of fee decoupling per spend: 1,102 + 151 = 1,253 vB versus 1,088 vB for the baseline, about 15% more at the same

@@ -14,6 +14,11 @@ is therefore frozen at grind time: no RBF, and for legacy scripts no CPFP (malle
 relay under standard policy, the legacy ones don't. A SegWit txid is not malleable, so the spend can carry a P2A
 output in a v3 transaction and leave all fee handling to a child.
 
+What this adds over plain CPFP: a SegWit spend that pays to an output its owner controls can already be bumped
+by an ordinary v2 child of that output, even at zero fee (scenario J1, Core 32.1). The anchor matters when the fee
+payer controls no output of the spend, when the fee should not come from the key of the payment or change
+output, and, with TRUC, when a third party must not be able to pin the spend (J3).
+
 ## What is here
 
 | Path | Contents |
@@ -23,10 +28,11 @@ output in a v3 transaction and leave all fee handling to a child.
 | `hvault/scenarios.py` | regtest scenarios A0, A, B, C, D, E, F, G, negative tests |
 | `hvault/relay.py` | scenario H: four local regtest nodes, relay of package, bump, eviction and re-attach |
 | `hvault/scenario_i.py` | scenario I: unconfirmed funding, and the witness cannot be reused for a fee-paying variant |
+| `hvault/scenario_j.py` | scenario J: plain CPFP and v2 anchors as alternatives, pinning without TRUC, witness mutation |
 | `hvault/check.py` | fails the run if any scenario result is off |
 | `hvault/grind_c.py`, `grinder/grind.c` | multithreaded nLockTime search with SHA-256 midstates |
 | `hvault/grind_py.py` | pure-Python reference search |
-| `results/` | `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `bench_demo.json` |
+| `results/` | `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `scenario_j.json`, `bench_demo.json` |
 | `proposal.md` | the convention (working draft v0.4), security notes, open questions |
 
 ```
@@ -47,6 +53,10 @@ BENCH=1 ./run.sh    # also the slow demo-level benchmark
 | F hash-locked fee input | hash-vault coin: child about 1,130 vB, rejected (TRUC child limit 1,000 vB). Plain hashlock: preimage read from the mempool, 45,957 of 50,000 sat taken without any key |
 | negative | changed recipient, out-of-range index, entry from another group: all rejected |
 | I1 vault funding still unconfirmed (v2 wallet tx) | package [T, C] rejected: `TRUC-violation ... cannot spend from non-version=3 tx`; the same bytes of T accepted and mined one block later |
+| J1 plain CPFP, v2 spend paying to an owner key, no anchor | fee frozen at 1.01 sat/vB or zero: rescued by a v2 child of the owner's output (package `success`), mined |
+| J2 v2 zero-fee spend with a 0-value P2A, no TRUC | package `success`, mined: ephemeral anchors do not require v3 on Core 32.1 |
+| J3 pinning a v2 anchor parent | a third party's 40,166 vB child at 2.0 sat/vB (82,544 sat) blocks the owner: a child at 8 sat/vB, and one paying 40,000 sat, rejected (`less fees than conflicting txs`). TRUC caps that child at 1,000 vB |
+| J4 mutations of a ground v3 T, sent with a valid child | hashtype byte of a short signature (0x02, 0x03, 0x81) or of an opening, output order, anchor value: all rejected by script; changed nSequence rejected as non-final |
 | I2 T's witness reused for a fee-paying variant (v3 or v2, with or without anchor) | all rejected by script verification (`NULLFAIL`); the untouched T confirmed with its child |
 
 Vault spend 1,102 vB with anchor (+13 vB), child 151 vB: about 15% more block space than the baseline.
@@ -57,7 +67,14 @@ Grinder on the test box (8 vCPU): C 5.84 M nonces/s, Python 63 k nonces/s.
 - Demo security levels only: forgery targets of 42, 50 and 58 bits classical. Not secure.
 - The layout is simpler than PQSB-segwit (fixed group per position instead of pool and pins). At equal signing
   work the forgery target is about 22 bits lower (58 vs 80 bits at about 2^32 signer trials).
-- The security bound relies on the PQSB paper's lemma; not re-derived here.
+- The security bound relies on the PQSB paper's lemma; not re-derived here. Two deviations from the paper's model:
+  the nonce is a sequential nLockTime plus an 8-byte counter (under 2^38 values), not the uniform 256-bit nonce
+  the proof uses (the paper calls predictable nonces outside its model, Remark 3); and `derive_secrets` does not
+  enforce pairwise disjoint acceptance windows, which the paper's key generation requires (about 13% of adjacent
+  windows overlap for the demo secrets). Both affect the formal statement, not the fee mechanism.
+- Everything here is relay policy, not consensus: TRUC and P2A spends need Core 28.0 or later, 0-value anchors
+  Core 29.0 or later. Core's 31.0 release notes call 1p1c package relay over P2P "not yet reliable under
+  adversarial conditions".
 - Regtest only. Relay was tested on four local regtest nodes of one Core version (v0.4, below), not on signet or a
   real network. No GPU grinder, no external review.
 - The vault output must be confirmed before T is broadcast. A TRUC transaction may not spend an unconfirmed
