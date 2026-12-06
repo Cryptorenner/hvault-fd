@@ -1,0 +1,25 @@
+{
+ "windows": {
+  "vaults_checked": 150,
+  "groups_per_vault": 6,
+  "overlapping_pairs_total": 0
+ },
+ "negative_planted_overlap": {
+  "overlaps_found": 2,
+  "vault_refused": true
+ },
+ "negative_self_overlap": {
+  "overlaps_found": 1
+ },
+ "previous_derivation": {
+  "overlapping_pairs": 194,
+  "vaults": 5
+ },
+ "nonce": {
+  "mode": "os.urandom",
+  "length": 32,
+  "fresh": true,
+  "output_script_len": 34,
+  "seeded_reproducible": true
+ }
+}

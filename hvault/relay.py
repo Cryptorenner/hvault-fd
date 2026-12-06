@@ -2,6 +2,7 @@
 # Copyright (c) 2026 CRYPTORENNER UG / René Schönberger
 """Scenario H: multi-node relay of a zero-fee TRUC vault spend and its CPFP children. REGTEST ONLY.
 Nodes A - B - C in a line (own datadirs and ports), node D joins late. Default relay delays, no whitelisting."""
+from nonce import nonce_spk
 import json, os, subprocess, sys, time, shutil
 from hvault import *
 from hvtx import Tx, P2A_SPK, sign, pubkey, sha256, hash160, push, N
@@ -92,7 +93,7 @@ try:
     t = None
     for outer in range(64):
         t = Tx(version=3); t.add_in(u[0], u[1], u[2], seq=0xffffffff)
-        t.add_out(u[2], payout); t.add_out(0, b'\x6a' + push(outer.to_bytes(8, 'little'))); t.add_out(0, P2A_SPK)
+        t.add_out(u[2], payout); t.add_out(0, nonce_spk()); t.add_out(0, P2A_SPK)
         r = grind_c.search(v, t, 0)
         if r['found']: break
     t.vin[0]['witness'] = witness(v, r['zs'], r['hits'])

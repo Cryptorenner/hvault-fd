@@ -2,18 +2,25 @@
 # Copyright (c) 2026 CRYPTORENNER UG / René Schönberger
 """Fail loudly if a scenario did not behave as described in README.md."""
 import json, os, sys
-s = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'scenarios.json')))
+RD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', os.environ.get('RESULTS_DIR', 'results'))
+s = json.load(open(os.path.join(RD, 'scenarios.json')))
 A0, A, B, C, D, E, F = (s[k] for k in ('A0_control', 'A_baseline', 'B_ephemeral', 'C_snipe', 'D_keepalive',
                                        'E_fee_coins', 'F_hash_fee_inputs'))
 F1, F2 = F['F1_hashlock_coin'], F['F2_vault_coin_child']
 G = s['G_repeated_eviction']; G1, G2, G3 = G['G1_one_coin'], G['G2_two_coins'], G['G3_anchor_route']
-H = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'relay.json')))
-IP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'scenario_i.json')
+H = json.load(open(os.path.join(RD, 'relay.json')))
+IP = os.path.join(RD, 'scenario_i.json')
 I = json.load(open(IP))
 I1, I2 = I['I1_unconfirmed_funding'], I['I2_binding']
-J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'scenario_j.json')))
+J = json.load(open(os.path.join(RD, 'scenario_j.json')))
 J1, J2, J3, J4 = J['J1_plain_cpfp_v2'], J['J2_v2_ephemeral_anchor'], J['J3_pinning_without_truc'], J['J4_witness_mutation']
+O = json.load(open(os.path.join(RD, 'offline.json')))
 checks = {
+    'windows: 0 overlapping pairs in all derived vaults': O['windows']['overlapping_pairs_total'] == 0 and O['windows']['vaults_checked'] >= 150,
+    'windows: planted overlap detected and refused': O['negative_planted_overlap']['overlaps_found'] > 0 and O['negative_planted_overlap']['vault_refused'],
+    'windows: self-overlapping secret detected': O['negative_self_overlap']['overlaps_found'] > 0,
+    'nonce: 32 random bytes, fresh per call, seeded mode reproducible': O['nonce']['length'] == 32 and O['nonce']['fresh']
+        and O['nonce']['output_script_len'] == 34 and O['nonce']['seeded_reproducible'],
     'A0 mined': A0['accepted'] and A0['confirmations'] == 1,
     'A rejected': not A['accepted'],
     'B package, rbf, mined': B['package_in_mempool'] and B['child_rbf_ok'] and B['parent_wtxid_unchanged'] and B['parent_confirmations'] == 1,

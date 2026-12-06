@@ -3,7 +3,7 @@
 import json, math, os
 from hvault import Q, L_of
 
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results'))
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', os.environ.get('RESULTS_DIR', 'results')))
 RATE_8T = 5.84e6  # measured on the test box, see README
 
 def level(D, n=20):

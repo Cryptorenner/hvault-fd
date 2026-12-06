@@ -3,7 +3,8 @@
 Fee-decoupled spends for relayable hash-based Bitcoin vaults: grind the vault spend once at zero fee with a
 P2A anchor (TRUC v3), pay and bump the fee in an ordinary CPFP child.
 
-**Research prototype. Not audited. Do not use with real funds.** Regtest only.
+**Research prototype. Not audited. Do not use with real funds.** Regtest only. This is demo code: the EC and
+ECDSA code is our own, not constant-time, and the key derivation uses fixed seeds. Never use it with real secrets.
 
 ![flow](docs/fd-flow.png)
 
@@ -29,49 +30,64 @@ output, and, with TRUC, when a third party must not be able to pin the spend (J3
 | `hvault/relay.py` | scenario H: four local regtest nodes, relay of package, bump, eviction and re-attach |
 | `hvault/scenario_i.py` | scenario I: unconfirmed funding, and the witness cannot be reused for a fee-paying variant |
 | `hvault/scenario_j.py` | scenario J: plain CPFP and v2 anchors as alternatives, pinning without TRUC, witness mutation |
+| `hvault/nonce.py` | the 32-byte transaction nonce in an `OP_RETURN` output, from `os.urandom` (seeded mode for tests only) |
+| `hvault/regtest.py` | shared regtest helpers for scenarios I and J |
+| `hvault/test_offline.py` | offline checks: disjoint acceptance windows (with negative tests), nonce source |
 | `hvault/check.py` | fails the run if any scenario result is off |
 | `hvault/grind_c.py`, `grinder/grind.c` | multithreaded nLockTime search with SHA-256 midstates |
 | `hvault/grind_py.py` | pure-Python reference search |
-| `results/` | `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `scenario_j.json`, `bench_demo.json` |
+| `results/` | committed run: `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `scenario_j.json`, `offline.json`, `bench_demo.json` |
 | `proposal.md` | the convention (working draft v0.4), security notes, open questions |
 
 ```
-./run.sh            # downloads Bitcoin Core 32.1, checks SHA256SUMS, builds the grinder, runs all scenarios
-BENCH=1 ./run.sh    # also the slow demo-level benchmark
+./run.sh                      # downloads Bitcoin Core 32.1, checks SHA256SUMS, builds the grinder, runs all scenarios
+BENCH=1 ./run.sh              # also the slow demo-level benchmark
+GRIND_NATIVE=1 ./run.sh       # grinder built with -march=native (default build is portable)
+RESULTS_DIR=results ./run.sh  # overwrite the committed results instead of writing to results-local/
 ```
 
-## Results (Bitcoin Core 32.1, regtest, minrelaytxfee 2 sat/vB, 2026-12-05)
+A run writes to `results-local/` (ignored by git) and fails if any check is off. The committed `results/` come from
+one run with `GRIND_NATIVE=1` and a random nonce, so sizes can differ by 1 vB and timings by more in your run.
+
+## Results (Bitcoin Core 32.1, regtest, minrelaytxfee 2 sat/vB, 2026-12-06)
 
 | Scenario | Result |
 |---|---|
-| A0 control, v2, fee inside the vault spend | accepted, mined, 1,088 vB |
-| A baseline, fee frozen at 1.01 sat/vB | rejected: `min relay fee not met` |
+| A0 control, v2, fee inside the vault spend | accepted, mined, 1,113 vB |
+| A baseline, fee frozen at 0.99 sat/vB | rejected: `min relay fee not met` |
 | B v3, fee 0, 0-value P2A | package accepted at 3.0 sat/vB, child replaced at 8.0 sat/vB, parent wtxid unchanged, mined |
 | C child's fee input double-spent | parent stayed (this node), new child accepted for the same parent bytes, mined |
-| D v3, parent pays 2.07 sat/vB, 240-sat P2A | parent relays alone, survives child eviction, mined |
+| D v3, parent pays 2.03 sat/vB, 240-sat P2A | parent relays alone, survives child eviction, mined |
 | E fee coins without change (see below) | snipe with the stolen coin alone rejected (`insufficient fee`), with own money accepted at a loss of 800 sat for the attacker; new child in under 100 ms; bump from 3,000 to 18,000 sat by adding a coin; mined; no revealed key left unspent |
-| F hash-locked fee input | hash-vault coin: child about 1,130 vB, rejected (TRUC child limit 1,000 vB). Plain hashlock: preimage read from the mempool, 45,957 of 50,000 sat taken without any key |
+| F hash-locked fee input | hash-vault coin: child 1,154 vB, rejected (TRUC child limit 1,000 vB). Plain hashlock: preimage read from the mempool, 45,885 of 50,000 sat taken without any key |
 | negative | changed recipient, out-of-range index, entry from another group: all rejected |
+| offline | 150 derived vaults (three levels): 0 overlapping acceptance windows; a planted overlap and a self-overlapping secret are detected and refused; nonce 32 bytes, fresh per call |
 | I1 vault funding still unconfirmed (v2 wallet tx) | package [T, C] rejected: `TRUC-violation ... cannot spend from non-version=3 tx`; the same bytes of T accepted and mined one block later |
-| J1 plain CPFP, v2 spend paying to an owner key, no anchor | fee frozen at 1.01 sat/vB or zero: rescued by a v2 child of the owner's output (package `success`), mined |
+| J1 plain CPFP, v2 spend paying to an owner key, no anchor | fee frozen at about 1 sat/vB or zero: rescued by a v2 child of the owner's output (package `success`), mined |
 | J2 v2 zero-fee spend with a 0-value P2A, no TRUC | package `success`, mined: ephemeral anchors do not require v3 on Core 32.1 |
-| J3 pinning a v2 anchor parent | a third party's 40,166 vB child at 2.0 sat/vB (82,544 sat) blocks the owner: a child at 8 sat/vB, and one paying 40,000 sat, rejected (`less fees than conflicting txs`). TRUC caps that child at 1,000 vB |
+| J3 pinning a v2 anchor parent | a third party's 40,166 vB child at 2.0 sat/vB (82,594 sat) blocks the owner: a child at 8 sat/vB, and one paying 40,000 sat, rejected (`less fees than conflicting txs`). TRUC caps that child at 1,000 vB |
 | J4 mutations of a ground v3 T, sent with a valid child | hashtype byte of a short signature (0x02, 0x03, 0x81) or of an opening, output order, anchor value: all rejected by script; changed nSequence rejected as non-final |
 | I2 T's witness reused for a fee-paying variant (v3 or v2, with or without anchor) | all rejected by script verification (`NULLFAIL`); the untouched T confirmed with its child |
 
-Vault spend 1,102 vB with anchor (+13 vB), child 151 vB: about 15% more block space than the baseline.
-Grinder on the test box (8 vCPU): C 5.84 M nonces/s, Python 63 k nonces/s.
+Vault spend 1,126 vB with anchor (+13 vB), child 151 vB: 1,277 vB against 1,113 vB, about 15% more block space than
+the baseline. The 32-byte nonce output costs 24 vB more than the 8-byte counter output used up to v0.4 (then
+1,102 and 1,088 vB). Grinder on the test box (8 vCPU, `-march=native`): C 5.84 M nonces/s, Python 63 k nonces/s.
 
 ## Limits
 
 - Demo security levels only: forgery targets of 42, 50 and 58 bits classical. Not secure.
 - The layout is simpler than PQSB-segwit (fixed group per position instead of pool and pins). At equal signing
   work the forgery target is about 22 bits lower (58 vs 80 bits at about 2^32 signer trials).
-- The security bound relies on the PQSB paper's lemma; not re-derived here. Two deviations from the paper's model:
-  the nonce is a sequential nLockTime plus an 8-byte counter (under 2^38 values), not the uniform 256-bit nonce
-  the proof uses (the paper calls predictable nonces outside its model, Remark 3); and `derive_secrets` does not
-  enforce pairwise disjoint acceptance windows, which the paper's key generation requires (about 13% of adjacent
-  windows overlap for the demo secrets). Both affect the formal statement, not the fee mechanism.
+- The security bound relies on the PQSB paper's lemma; not re-derived here. Two deviations from the paper's model
+  found in review were fixed on 6 December 2026: each grind attempt now draws a uniform 32-byte nonce from
+  `os.urandom` into a zero-value `OP_RETURN` (paper, sec. 4.3; before: an 8-byte counter, under 2^38 values), and
+  `derive_secrets` now redraws any secret whose acceptance windows would meet another one in its group, so all
+  windows are pairwise disjoint as the paper's key generation requires (checked: 0 overlaps in 150 vaults; the old
+  derivation had 194 overlapping pairs in 5 vaults). One gap remains: inside an attempt the grinder counts
+  nLockTime upwards for speed, so the trials of one attempt share their rho. The challenges stay unpredictable,
+  but this is not literally one fresh uniform nonce per trial as in the formal signing algorithm.
+- The short signatures T_l carry a hash-type byte that the script does not pin. The paper's Appendix A.3 covers
+  other hash types for its construction; for our layout we only tested it: 0x02, 0x03 and 0x81 are rejected (J4).
 - Everything here is relay policy, not consensus: TRUC and P2A spends need Core 28.0 or later, 0-value anchors
   Core 29.0 or later. Core's 31.0 release notes call 1p1c package relay over P2P "not yet reliable under
   adversarial conditions".
@@ -135,10 +151,10 @@ What the prototype does about it (scenario E):
 
 What doesn't work (scenario F):
 
-- A hash-vault coin as the fee input. The child comes out at about 1,130 vB (about 1,029 vB for the vault input alone), over
+- A hash-vault coin as the fee input. The child comes out at about 1,154 vB (about 1,029 vB for the vault input alone), over
   the TRUC child limit, and the node rejects it.
 - A plain hashlock coin (`OP_SHA256 <h> OP_EQUAL`). The preimage sits in the mempool and isn't tied to the
-  transaction, so anyone can spend the coin. In the test a third party without any keys took 45,957 of 50,000
+  transaction, so anyone can spend the coin. In the test a third party without any keys took 45,885 of 50,000
   sat. That is worse than ECDSA, not better.
 
 How big is the window? Babbush et al. (arXiv:2603.28846, March 2026) estimate 18 to 23 minutes per key on a
@@ -152,16 +168,17 @@ in G, below), and a miner with a quantum computer doesn't have to follow mempool
 the fee input needs a post-quantum signature in script, which means a soft fork. Until then this keeps the damage
 small, it doesn't remove it.
 
-## Measurements v0.4
+## Measurements v0.4 (re-run 6 December 2026)
 
 Bitcoin Core 32.1.0, regtest, `-minrelaytxfee=2` sat/vB,
-`incrementalrelayfee` 0.1 sat/vB and `blockmintxfee` 0.001 sat/vB (Core defaults), 5 December 2026. One run each;
-numbers are from `results/scenarios.json` and `results/relay.json` of the committed run.
+`incrementalrelayfee` 0.1 sat/vB and `blockmintxfee` 0.001 sat/vB (Core defaults). Initial run 5 December 2026,
+re-run on 6 December 2026 with the 32-byte random nonce and disjoint windows. One run each; numbers are from
+`results/scenarios.json` and `results/relay.json` of the committed re-run. The costs per block did not change.
 
 ### G. Repeated eviction (delay)
 
-Setup as in E: T is 1,102 vB at zero fee, the child spends the anchor plus one 3,800-sat coin (135 vB, package
-3.07 sat/vB). Each round the attacker spends the child's coin in his own transaction, together with his own
+Setup as in E: T is 1,126 vB at zero fee, the child spends the anchor plus one 3,800-sat coin (135 vB, package
+3.01 sat/vB). Each round the attacker spends the child's coin in his own transaction, together with his own
 money (key recovery simulated with our test keys). Worst case for the owner: the eviction lands after the owner's
 re-attach and right before the block, so we mine directly after it. Then the owner re-attaches with the next coin.
 
@@ -173,7 +190,7 @@ re-attach and right before the block, so we mine directly after it. Then the own
 | Owner's loss per round | the evicted coin, 3,800 sat (goes to the miner as part of the attacker's fee) |
 | T after eviction and after the block | stayed in the mempool every round; not mined in any of the 20 blocks |
 | Attacker's transaction | mined in every block |
-| Owner's re-attach (build, sign, submit) | 41 to 47 ms; submit alone 2 to 4 ms; accepted every round |
+| Owner's re-attach (build, sign, submit) | 42 to 90 ms (median 45); submit alone 3 to 9 ms; accepted every round |
 | After the attacker stopped | T and the child confirmed in the next block, wtxid unchanged, one grind |
 
 So yes, an attacker can delay confirmation, here 20 blocks out of 20. Per block of delay it cost him 18 sat and
@@ -183,7 +200,7 @@ block. Regtest mines on command, so that race is **not measured** here.
 
 | G2: two 2,000-sat coins per child, attacker recovers one key per round, 5 rounds | Measured |
 |---|---|
-| Child | 203 vB, 4,000 sat, package 3.07 sat/vB |
+| Child | 203 vB, 4,000 sat, package 3.01 sat/vB |
 | Smallest accepted conflict fee | 4,018 sat (child fee + 18 sat) |
 | Attacker's net cost per round | 2,018 sat: he has to pay for the coin he did not recover |
 | Owner's loss per round | 2,000 sat; the other coin's key was shown, so it goes into the next child |
@@ -207,19 +224,19 @@ between runs.
 
 | Step | Result |
 |---|---|
-| H0. T alone on A | rejected on A (`min relay fee not met, 0 < 2202`), never seen on B or C |
-| H1. Package [T, C1] on A (C1 3,000 sat, 2.43 sat/vB) | `success`; T and C1 on B after 2.04 s, on C after 4.85 s (opportunistic 1p1c package relay) |
-| H2. Bump on A, C2 adds a 6,000-sat coin (9,000 sat, 6.9 sat/vB) | C2 replaced C1 on B after 2.39 s, on C after 4.68 s; T stayed on all three |
-| H3. Conflict submitted on C, spends C2's 3,000-sat coin (fee 9,018 sat, premium 18) | C2 evicted on B after 6.41 s, on A after 18.14 s; T stayed in all three mempools |
-| H4. Re-attach on A, C3 = shown 6,000-sat coin + fresh 12,000-sat coin (18,000 sat) | on B after 3.80 s, on C after 5.46 s |
+| H0. T alone on A | rejected on A (`min relay fee not met, 0 < 2250`), never seen on B or C |
+| H1. Package [T, C1] on A (C1 3,000 sat, 2.38 sat/vB) | `success`; T and C1 on B after 2.19 s, on C after 12.80 s (opportunistic 1p1c package relay) |
+| H2. Bump on A, C2 adds a 6,000-sat coin (9,000 sat, 6.78 sat/vB) | C2 replaced C1 on B after 6.68 s, on C after 15.71 s; T stayed on all three |
+| H3. Conflict submitted on C, spends C2's 3,000-sat coin (fee 9,018 sat, premium 18) | C2 evicted on B after 2.21 s, on A after 5.11 s; T stayed in all three mempools |
+| H4. Re-attach on A, C3 = shown 6,000-sat coin + fresh 12,000-sat coin (18,000 sat) | on B after 0.93 s, on C after 11.58 s |
 | H5. Node D connects to C after H4 | **did not** receive T or C3 within 30 s |
 | H6. One block mined on C | contains T and C3; confirmed on A, B, C and D (block on all nodes within 0.07 s); all mempools empty |
 
 What did not propagate: T on its own (by design, it pays zero fee), and nothing reached the late node D. Core
 does not hand its existing mempool to a new peer, and T cannot be re-announced on its own. A wallet has to
-re-submit the package to nodes that come online later. Two earlier runs with a previous version of the script
-(nodes polled one after the other, so upper bounds) gave the same picture: package on C after 11.5 and 7.6 s,
-bump after 8.0 and 14.1 s, re-attach after 8.9 and 14.3 s. Only one Core version was tested;
+re-submit the package to nodes that come online later. The initial v0.4 run (5 December) gave the same picture with
+other delays: package on C after 4.85 s, bump after 4.68 s, eviction on A after 18.14 s, re-attach on C after
+5.46 s; two runs with an earlier version of the script gave 7.6 to 14.3 s on C. Only one Core version was tested;
 how older nodes on the real network treat zero-fee TRUC parents is still open.
 
 ## Credits

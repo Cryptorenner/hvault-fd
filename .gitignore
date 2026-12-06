@@ -5,3 +5,4 @@ __pycache__/
 SHA256SUMS
 *.tar.gz
 regtest-relay/
+results-local/

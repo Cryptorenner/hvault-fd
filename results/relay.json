@@ -13,29 +13,29 @@
   "C": 1
  },
  "H0_parent_alone_on_A": {
-  "result": "min relay fee not met, 0 < 2202",
+  "result": "min relay fee not met, 0 < 2250",
   "on_B": false,
   "on_C": false
  },
  "H1_package": {
   "package_msg": "success",
   "child_fee": 3000,
-  "pkg_rate": 2.43,
-  "s_to_B": 2.04,
-  "s_to_C": 4.85
+  "pkg_rate": 2.38,
+  "s_to_B": 2.19,
+  "s_to_C": 12.8
  },
  "H2_bump": {
   "child_fee": 9000,
-  "pkg_rate": 6.9,
-  "s_to_B": 2.39,
-  "s_to_C": 4.68,
+  "pkg_rate": 6.78,
+  "s_to_B": 6.68,
+  "s_to_C": 15.71,
   "parent_on_all": true
  },
  "H3_conflict_from_C": {
   "attacker_fee": 9018,
   "premium": 18,
-  "s_to_B": 6.41,
-  "s_to_A": 18.14,
+  "s_to_B": 2.21,
+  "s_to_A": 5.11,
   "parent_still_on": {
    "A": true,
    "B": true,
@@ -45,8 +45,8 @@
  "H4_reattach": {
   "package_msg": "success",
   "child_fee": 18000,
-  "s_to_B": 3.8,
-  "s_to_C": 5.46
+  "s_to_B": 0.93,
+  "s_to_C": 11.58
  },
  "H5_late_node_D": {
   "waited_s": 30,
@@ -74,7 +74,7 @@
  "topology_end": {
   "A": [
    [
-    "127.0.0.1:58234",
+    "127.0.0.1:40102",
     "in"
    ]
   ],
@@ -84,7 +84,7 @@
     "out"
    ],
    [
-    "127.0.0.1:43792",
+    "127.0.0.1:40518",
     "in"
    ]
   ],
@@ -94,7 +94,7 @@
     "out"
    ],
    [
-    "127.0.0.1:48846",
+    "127.0.0.1:47910",
     "in"
    ]
   ],

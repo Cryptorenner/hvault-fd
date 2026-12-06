@@ -1,7 +1,7 @@
 {
  "J1_plain_cpfp_v2": {
   "frozen_1_01_sat_vb": {
-   "parent_vsize": 1089,
+   "parent_vsize": 1112,
    "parent_fee": 1100,
    "parent_alone": "min relay fee not met",
    "child_vsize": 110,
@@ -15,7 +15,7 @@
    "parent_confirmations": 1
   },
   "zero_fee": {
-   "parent_vsize": 1089,
+   "parent_vsize": 1112,
    "parent_fee": 0,
    "parent_alone": "min relay fee not met",
    "child_vsize": 110,
@@ -30,7 +30,7 @@
   }
  },
  "J2_v2_ephemeral_anchor": {
-  "parent_vsize": 1102,
+  "parent_vsize": 1126,
   "child_vsize": 135,
   "package_msg": "success",
   "reasons": [],
@@ -42,7 +42,7 @@
  },
  "J3_pinning_without_truc": {
   "attacker_child_vsize": 40166,
-  "attacker_fee": 82544,
+  "attacker_fee": 82594,
   "attacker_pkg_rate": 2.0,
   "attacker_package": {
    "package_msg": "success",
@@ -52,12 +52,12 @@
     true
    ]
   },
-  "owner_small_child_fee": 10008,
+  "owner_small_child_fee": 10208,
   "owner_small_child_pkg_rate": 7.99,
   "owner_small_child": {
    "package_msg": "transaction failed",
    "reasons": [
-    "insufficient fee, rejecting replacement 726b2b4fe54b9e69868ee0c80a550281ca7bf57ef9e4fa6ebae5a11d48e75b02, less fees than conflicting txs; 0.00010008 < 0.00082544"
+    "insufficient fee, rejecting replacement 406c46ee2f21a0d7c245187d47577948e8413a9a6c12f692d3c4bc257399e1a8, less fees than conflicting txs; 0.00010208 < 0.00082594"
    ],
    "in_mempool": [
     false
@@ -66,7 +66,7 @@
   "owner_child_fee_40000": {
    "package_msg": "transaction failed",
    "reasons": [
-    "insufficient fee, rejecting replacement 1cf1aac08e3cf4fb817f4a69c42f6ee434a1f5988273cf94dc7d06c74c7aaf4d, less fees than conflicting txs; 0.0004 < 0.00082544"
+    "insufficient fee, rejecting replacement 4e685ec5a11bab9ff6028bbbb79110205d5bc947b1093a5c7307bfa4a23e24a5, less fees than conflicting txs; 0.0004 < 0.00082594"
    ],
    "in_mempool": [
     false
@@ -78,7 +78,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid 771ffddc78a7fef4d56deadc3c97c846b46eb630d0848c231566fb3796913809), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid 742a4cfabd42e5bdb64e2b65d2e5c336a2fe273b312069cd4869f3c065a3c52c), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -89,7 +89,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid 16af50d2566796569428a5b253bd06d3f3822876627138dc0ff575bcde861652), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid b3205d969d40ed83dc4dec1d3b31ee255559616c62b0472932d31e8569562cec), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -100,7 +100,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid b1a0ff57bf2c589431c6e907804ea334ed521be0a423df4932828d944c4a2299), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid 5b6dbc2b4061eb3a5370f6fe75f5867dbba0619543759ce8774e2ad85f21a11e), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -111,7 +111,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid 456f1a44d2696251f9c603c634b65494f3cce72e47fa2a8ad5e79c02978cba89), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid ede2c33becede0a7835b5cc6b985c6e848e6ea1b25fcea3336ec15e95ae3596c), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -122,7 +122,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid 2b7e648cd056ffe6726c48db3f67594dcbf50120092df351f5142564683092d1), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid 023cde5c56e5e786b1e1b649c6c13a760f5a965ab20bbae542190c192c56c68f), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -133,7 +133,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid 72075ac51f48b4e9860e8fa9a53a7cfe5caabdf98b6ff776255290d3ac44bdda), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid 945619386a68bc7a3ad05f858b9208ec0f34593827f69a197f5fa82e1d4f5d21), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -144,7 +144,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid 4ade3e80116b37720138187b1d983d9aee3676ba80bba0a0a9ab4703f2b86da7), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid eb35b49dce40308537748d0fde7001355faf5e3eb45d4f1f632f441a51fe4a3c), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -155,7 +155,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid eba588da38b34a52fa5fcdb2687660cb886f98ffc3417a1fc2d442e8fb2684f2), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid 8a68329b31e57a305b5d2aa9fa489b81945e2a0c0be4f70823e786d8efee280f), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -166,7 +166,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of 9733fc8edecf3397663ba41726aca0206cd2696eac067ce4717cf3d3044f076e (wtxid b7f956e63ed420abcba6d6bc2b42d83ef45363411b455dc51eff7e5033e227d9), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation), input 0 of b8628c6cd74c48c3d024638e109aee3d87aa89d0cf957046f495582880164653 (wtxid a00ed62af3d9be813865b2c88f9073589a0fb236fa6fd78decb24bb3b345a231), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -177,7 +177,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of c4566ecc45764699bf17616bce12b260df25f6c514635ef0365b672cec1646fe (wtxid df771a60783cdb95755af83be28355b57955fa66ce2137221acaf1c489578be7), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of bda36c7204d5e2de7490db8e7e2bcf200d5d03ac8e853cef10467eb37981887c (wtxid 9c8bb808bce280cfcb56d1c718853bfb6acfa91d227c483183df00daf335cb68), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,
@@ -188,7 +188,7 @@
    "package_msg": "transaction failed",
    "reasons": [
     "bad-txns-inputs-missingorspent",
-    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 00e432d8373bbc2c85488a3bb34cdf89eb641646485e61aae0df6f0e8780bb74 (wtxid e4dd490931e4ce9827ae39be5896af19c856b8f32f8215c3cd4d69eaa3d4cb75), spending e1c88114349752ab3f95ff7577d87a422ec16dd97630522a7e6f0a2bfc736095:0"
+    "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation), input 0 of 27277cb2ecdfc4a9ab8fc8f711b917ff61163ae6eddcc92fad892652ff032237 (wtxid 9ab6b848c812ac4b7d8d279b83bd4aa1ba1b31cf563dc88e665636e51afcd441), spending 5bf6a28f76fa1395e0e319fbd8c13c9c2969855807cbe4a338b48e011c5e4d9f:0"
    ],
    "in_mempool": [
     false,

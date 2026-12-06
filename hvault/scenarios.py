@@ -5,6 +5,7 @@ import json, os, subprocess, sys, time
 from hvault import *
 from hvtx import Tx, P2A_SPK, sign, pubkey, sha256, hash160, push, N
 import grind_c
+from nonce import nonce_spk, MODE as NONCE_MODE
 
 BIN = os.environ['BITCOIN_BIN']; DATADIR = os.environ['DATADIR']
 D = tuple(int(x) for x in os.environ.get('HV_D', '58,59,59,59,59,59').split(','))
@@ -46,17 +47,17 @@ PAYOUT_SPK = bytes.fromhex(cli('getaddressinfo', cli('getnewaddress', wallet=W),
 GRINDS = []
 
 def ground_spend(v, utxo, fee, version, anchor_value=None, tag=''):
-    # inner nonce nLockTime (nSequence final), outer nonce in an 8-byte OP_RETURN
+    # nonce: a fresh 32-byte rho in a zero-value OP_RETURN per attempt (nonce.py), nLockTime counted inside it (nSequence final)
     t_all = time.time(); tries = 0
     for outer in range(64):
         t = Tx(version=version); t.add_in(utxo[0], utxo[1], utxo[2], seq=0xffffffff)
         t.add_out(utxo[2] - fee - (anchor_value or 0), PAYOUT_SPK)
-        t.add_out(0, b'\x6a' + push(outer.to_bytes(8, 'little')))
+        t.add_out(0, nonce_spk())
         if anchor_value is not None: t.add_out(anchor_value, P2A_SPK)
         r = grind_c.search(v, t, 0); tries += r['tries']
         if r['found']: break
     t.vin[0]['witness'] = witness(v, r['zs'], r['hits'])
-    GRINDS.append(dict(tag=tag, tries=tries, seconds=round(time.time() - t_all, 2), outer_nonces_used=outer + 1))
+    GRINDS.append(dict(tag=tag, tries=tries, seconds=round(time.time() - t_all, 2), nonces_rho_used=outer + 1))
     return t
 
 def child(parent, anchor_vout, anchor_value, fk, futxo, target_pkg_rate):
@@ -82,7 +83,7 @@ R = dict(vault=dict(h=P.h, n=P.n, D=list(P.D), script_bytes=len(new_vault().scri
 VAULT_N[0] = 0
 mine(101)
 FLOOR = cli('getmempoolinfo')['minrelaytxfee'] * 1e5
-R['node'] = dict(version=cli('getnetworkinfo')['subversion'], minrelay_sat_vb=FLOOR)
+R['node'] = dict(version=cli('getnetworkinfo')['subversion'], minrelay_sat_vb=FLOOR, nonce_mode=NONCE_MODE)
 
 # A0: v2, fee in the vault spend, above the floor
 v = new_vault(); R['vault']['ops'] = v.count_ops(); u = fund(v.addr, 100_000)
@@ -252,11 +253,11 @@ p = ground_spend(v, u, 0, 3, anchor_value=0, tag='F')
 t_all = time.time(); tries = 0
 for outer in range(64):
     hc = Tx(version=3); hc.add_in(p.txid(), 2, 0, seq=0xffffffff); hc.add_in(uf[0], uf[1], uf[2], seq=0xffffffff)
-    hc.add_out(uf[2] - 5_000, PAYOUT_SPK); hc.add_out(0, b'\x6a' + push(outer.to_bytes(8, 'little')))
+    hc.add_out(uf[2] - 5_000, PAYOUT_SPK); hc.add_out(0, nonce_spk())
     r = grind_c.search(vf, hc, 1); tries += r['tries']
     if r['found']: break
 hc.vin[1]['witness'] = witness(vf, r['zs'], r['hits'])
-GRINDS.append(dict(tag='F2-child', tries=tries, seconds=round(time.time() - t_all, 2), outer_nonces_used=outer + 1))
+GRINDS.append(dict(tag='F2-child', tries=tries, seconds=round(time.time() - t_all, 2), nonces_rho_used=outer + 1))
 def vin_vsize(t, i):
     q = copy.deepcopy(t); del q.vin[i]; return t.vsize() - q.vsize()
 def pkg_err(par, ch):

@@ -5,7 +5,7 @@
    "funding_in_mempool": true,
    "package_msg": "transaction failed",
    "reasons": [
-    "TRUC-violation, version=3 tx 2995d2e39011a24b8191334324c89c7c559bb5db43c02e362b670ecc000e684b (wtxid=909563a221749d1675954e64293ad68b285088b789b59e784239239de2232217) cannot spend from non-version=3 tx 71fab90b70ff8f1f9f0c6513aaaf4b2b93fbdce74dc58146875a90d213dc40c4 (wtxid=dea30139f19fcea9a2876d015d02e5b176780ca89c40f4e3bbbdcebabec4a929)",
+    "TRUC-violation, version=3 tx ec56ac9431415ed496739ef3cafdcbea079724ea19d4b796326a35ca30029fc1 (wtxid=ebca53de53cdb56248ffcf186da1aaf9921b559660f1d67404fe3c5775e0c3dd) cannot spend from non-version=3 tx 7d5b98f9ba151947ec018e779d9a75e26329e14bfb3d0bf1a0f4856305917299 (wtxid=f64b624a189b4a340b2fa33bb0b9a7dfb511b70ba124f8b73aed366641e6864c)",
     "bad-txns-inputs-missingorspent"
    ],
    "parent_in_mempool": false,

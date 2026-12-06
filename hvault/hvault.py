@@ -49,24 +49,52 @@ class Params:
         assert len(D) == h
         self.h, self.n, self.D = h, n, list(D)
         self.N = h * n
-        for d in self.D: assert 4 * n * (L_of(d) + 1) < Q, 'acceptance sets of a group must be disjoint'
+        for d in self.D: assert 4 * n * (L_of(d) + 1) < Q, 'packing condition 4n(L+1) < q (needed so disjoint windows exist)'
     def p(self, l): return 4 * L_of(self.D[l]) / Q
 
+def _dist(a, b):
+    d = (a - b) % Q
+    return min(d, Q - d)
+
+def window_overlaps(secrets, params: 'Params'):
+    """Number of overlapping pairs among the 2n acceptance windows W_L + s_j and W_L - s_j of each group.
+    The paper's key generation requires 0 (sec. 5.2: all 2N sets W_L +- s_j pairwise disjoint, with the
+    largest L of the positions). W_L + x and W_L + y meet exactly when dist(x, y) <= 2L."""
+    L = max(L_of(d) for d in params.D); n = params.n; bad = 0
+    for l in range(params.h):
+        g = secrets[l * n:(l + 1) * n]
+        pts = [x % Q for x in g] + [(-x) % Q for x in g]
+        for i in range(len(pts)):
+            for j in range(i + 1, len(pts)):
+                if _dist(pts[i], pts[j]) <= 2 * L: bad += 1
+    return bad
+
 def derive_secrets(seed: bytes, params: Params, vault_index: int):
+    """Demo key derivation (HMAC-SHA512 from a seed). A candidate is rejected and redrawn when its windows would
+    meet a window already taken in its group, so the acceptance windows are pairwise disjoint as the paper
+    requires. Demo code: never use it with real secrets."""
+    L = max(L_of(d) for d in params.D)
     out = []
     for j in range(params.N):
+        group_start = (j // params.n) * params.n
+        taken = [x for s in out[group_start:] for x in (s, (-s) % Q)]
         ctr = 0
         while True:
-            m = hmac.new(seed, b'hvault/v0' + struct.pack('>III', vault_index, j, ctr), hashlib.sha512).digest()
+            m = hmac.new(seed, b'hvault/v1' + struct.pack('>III', vault_index, j, ctr), hashlib.sha512).digest()
             s = int.from_bytes(m[:32], 'big') % Q
-            if 1 <= s <= (Q - 1) // 2: break
             ctr += 1
+            if not 1 <= s <= (Q - 1) // 2: continue
+            if _dist(s, (-s) % Q) <= 2 * L: continue
+            if any(_dist(c, t) <= 2 * L for c in (s, (-s) % Q) for t in taken): continue
+            break
         out.append(s)
     return out
 
 class Vault:
     def __init__(self, params: Params, secrets, cosign_sk=None):
         self.P = params; self.s = secrets
+        if window_overlaps(secrets, params):
+            raise ValueError('acceptance windows overlap: secrets must come from derive_secrets or an equivalent')
         self.sigma = [der_sig(R_X, s) for s in secrets]
         self.commit = [hash160(x) for x in self.sigma]
         self.script, self.codesep_pos = self._build()
