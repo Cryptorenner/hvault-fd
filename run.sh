@@ -30,6 +30,8 @@ for i in $(seq 30); do "$BITCOIN_BIN/bitcoin-cli" -regtest -datadir="$DATADIR" g
 (cd hvault && python3 scenario_i.py) > "$RESULTS_DIR/scenario_i.json"
 # J: plain CPFP and v2 anchors as alternatives, pinning without TRUC, witness mutation
 (cd hvault && python3 scenario_j.py) > "$RESULTS_DIR/scenario_j.json"
+# K: fee coin inside the vault spend (as in a few mainnet spends) versus fee coin in the child
+(cd hvault && python3 scenario_k.py) > "$RESULTS_DIR/scenario_k.json"
 python3 hvault/summarize.py
 python3 hvault/check.py
 echo "scenarios done: $RESULTS_DIR/"

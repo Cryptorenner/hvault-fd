@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 CRYPTORENNER UG / René Schönberger
-"""Shared regtest helpers for scenarios I and J. REGTEST ONLY, test keys, demo parameters."""
+"""Shared regtest helpers for scenarios I, J and K. REGTEST ONLY, test keys, demo parameters."""
 import json, os, subprocess
 from hvault import *
 from hvtx import Tx, P2A_SPK, sign, pubkey, sha256, hash160, push, N

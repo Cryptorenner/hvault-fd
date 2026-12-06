@@ -15,6 +15,8 @@ I1, I2 = I['I1_unconfirmed_funding'], I['I2_binding']
 J = json.load(open(os.path.join(RD, 'scenario_j.json')))
 J1, J2, J3, J4 = J['J1_plain_cpfp_v2'], J['J2_v2_ephemeral_anchor'], J['J3_pinning_without_truc'], J['J4_witness_mutation']
 O = json.load(open(os.path.join(RD, 'offline.json')))
+K = json.load(open(os.path.join(RD, 'scenario_k.json')))
+K1, K2, K3 = K['K1_fee_coin_p2wpkh_in_T'], K['K2_fee_coin_p2tr_in_T'], K['K3_fee_coin_in_child']
 checks = {
     'windows: 0 overlapping pairs in all derived vaults': O['windows']['overlapping_pairs_total'] == 0 and O['windows']['vaults_checked'] >= 150,
     'windows: planted overlap detected and refused': O['negative_planted_overlap']['overlaps_found'] > 0 and O['negative_planted_overlap']['vault_refused'],
@@ -73,6 +75,18 @@ checks = {
                 for k in ('owner_small_child', 'owner_child_fee_40000')),
     'J4 every witness or field mutation rejected': all(r['package_msg'] != 'success' for k, r in J4.items() if k != 'untouched'),
     'J4 untouched T mined': J4['untouched']['package_msg'] == 'success' and J4['untouched']['parent_confirmations'] == 1,
+    'K1/K2 fee coin inside T, no RBF signal: a conflict on the fee coin replaces T': all(
+        k['T_accepted'] and k['T_inputs'] == 2 and k['T_nsequence'] == ['0xffffffff'] * 2 and k['conflict']['accepted']
+        and not k['T_in_mempool_after_conflict'] for k in (K1, K2)),
+    'K1/K2 after the block the same T is missing-inputs, the vault coin unspent': all(
+        k['conflict_confirmations'] == 1 and not k['same_T_after_block']['allowed']
+        and k['same_T_after_block']['reason'] == 'missing-inputs' and k['vault_coin_unspent'] for k in (K1, K2)),
+    'K1/K2 published vault witness not reusable with another fee coin': all(
+        not k['T_witness_with_other_fee_coin']['allowed'] and 'script-verify' in (k['T_witness_with_other_fee_coin']['reason'] or '')
+        for k in (K1, K2)),
+    'K3 fee coin in the child: conflict removes the child, the same T is mined with a new child':
+        K3['package_C1']['package_msg'] == 'success' and K3['conflict']['accepted'] and not K3['after_conflict']['C1_in_mempool']
+        and K3['conflict_confirmations'] == 1 and K3['same_T_with_new_child']['package_msg'] == 'success' and K3['T_confirmations'] == 1,
 }
 bad = [k for k, ok in checks.items() if not ok]
 for k, ok in checks.items(): print(('ok   ' if ok else 'FAIL ') + k)

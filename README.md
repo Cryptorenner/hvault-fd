@@ -30,13 +30,14 @@ output, and, with TRUC, when a third party must not be able to pin the spend (J3
 | `hvault/relay.py` | scenario H: four local regtest nodes, relay of package, bump, eviction and re-attach |
 | `hvault/scenario_i.py` | scenario I: unconfirmed funding, and the witness cannot be reused for a fee-paying variant |
 | `hvault/scenario_j.py` | scenario J: plain CPFP and v2 anchors as alternatives, pinning without TRUC, witness mutation |
+| `hvault/scenario_k.py` | scenario K: the fee coin as a second input of the vault spend versus the fee coin in the child |
 | `hvault/nonce.py` | the 32-byte transaction nonce in an `OP_RETURN` output, from `os.urandom` (seeded mode for tests only) |
-| `hvault/regtest.py` | shared regtest helpers for scenarios I and J |
+| `hvault/regtest.py` | shared regtest helpers for scenarios I, J and K |
 | `hvault/test_offline.py` | offline checks: disjoint acceptance windows (with negative tests), nonce source |
 | `hvault/check.py` | fails the run if any scenario result is off |
 | `hvault/grind_c.py`, `grinder/grind.c` | multithreaded nLockTime search with SHA-256 midstates |
 | `hvault/grind_py.py` | pure-Python reference search |
-| `results/` | committed run: `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `scenario_j.json`, `offline.json`, `bench_demo.json` |
+| `results/` | committed run: `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `scenario_j.json`, `scenario_k.json`, `offline.json`, `bench_demo.json` |
 | `proposal.md` | the convention (working draft v0.4), security notes, open questions |
 
 ```
@@ -67,6 +68,8 @@ one run with `GRIND_NATIVE=1` and a random nonce, so sizes can differ by 1 vB an
 | J2 v2 zero-fee spend with a 0-value P2A, no TRUC | package `success`, mined: ephemeral anchors do not require v3 on Core 32.1 |
 | J3 pinning a v2 anchor parent | a third party's 40,166 vB child at 2.0 sat/vB (82,594 sat) blocks the owner: a child at 8 sat/vB, and one paying 40,000 sat, rejected (`less fees than conflicting txs`). TRUC caps that child at 1,000 vB |
 | J4 mutations of a ground v3 T, sent with a valid child | hashtype byte of a short signature (0x02, 0x03, 0x81) or of an opening, output order, anchor value: all rejected by script; changed nSequence rejected as non-final |
+| K1/K2 fee coin (P2WPKH, P2TR) as a second input of a v2 vault spend, no RBF signal | a conflicting spend of the fee coin replaced T; after the next block the same T is `missing-inputs`, the vault coin is unspent, and T's published witness with another fee coin fails script verification |
+| K3 fee coin in the child (this design) | the conflict removed only the child; T stayed and was mined with a new child, same bytes |
 | I2 T's witness reused for a fee-paying variant (v3 or v2, with or without anchor) | all rejected by script verification (`NULLFAIL`); the untouched T confirmed with its child |
 
 Vault spend 1,126 vB with anchor (+13 vB), child 151 vB: 1,277 vB against 1,113 vB, about 15% more block space than
@@ -123,6 +126,38 @@ spend, have no anchor and were relayed normally, for example
 `3a237ee5f8c07b72d1b38d5dc213833016e1eb6d13da2702f80dd3b96d390bc9` (block 978,774, 1.0 sat/vB) and
 `a6551510f2984a99003ce644caf7f6e26e6167e599301cafc33f2b4ae1aedc5e` (block 979,008, 3.0 sat/vB). This repository
 does not touch mainnet; the convention here would change those spends to v3 with a P2A output and a child.
+
+## A fee coin inside the vault spend (scenario K)
+
+Of the 230 PQSB spends in the PQSB explorer list up to block 979,008 (https://quantum.espressosys.com/index.json,
+read 6 December 2026), 224 have the vault coin as their only input. Six also spend an ordinary coin in the same
+transaction to pay the fee, with change back: one P2TR and five P2WPKH coins. PQSB's own spend builder
+(`p2wsh_build_spend` in `qsb2/cli.py`, commit bf36c86) makes one input and one output and takes the fee from the
+vault coin, so these six come from other tools. The six, all confirmed (checked on mempool.space):
+
+| txid | block | fee coin |
+|---|---|---|
+| `16cd86c2fe3e9385c09837567be7cd7cd532e33a995fd0e712f25a7b3557021a` | 978,971 | P2TR |
+| `4288c332fadff7832ec61653d83e0848a2be86d2629fd1df8deb4a6ea5660c5e` | 978,898 | 2 x P2WPKH |
+| `6ea9335edbbcc6ab8f65b3888e262b1bba39d39d2dc12e2b27b3f10800f290a5` | 978,888 | 2 x P2WPKH |
+| `944eedbf706fb954a1611699b9abb92d60a7e92a063dd602a8408dbf7fbc885b` | 978,911 | P2WPKH |
+| `966795e60385f5d6d87bf7a0941199afc6053cf2a5da2c83456c09e3abde01a1` | 978,879 | P2WPKH |
+| `f1b8f40a83507e5449039b2053616042955fd5ed19d8dedc7f9a0704402ec77c` | 978,910 | P2WPKH |
+
+The vault witness signs all inputs (SIGHASH_ALL), so the vault spend is only valid together with that fee coin.
+Scenario K rebuilds this on regtest. Whoever can sign for the fee coin can send a conflicting transaction. With
+Core's default full RBF that conflict replaced the vault spend even though neither input signalled RBF (the six
+mainnet spends do signal it). After the next block the same vault spend is `missing-inputs`. The vault coin is
+still unspent, but its openings are public, and moving it needs a new grind and a second signature for the same
+lock, which the PQSB tool refuses (`docs/p2wsh.md`: "a second spend is refused: it would show more openings"). Reusing the
+published witness with another fee coin failed script verification.
+
+Who can sign for the fee coin: today its owner, or a wallet that spends the same coin twice. Under a quantum
+attacker, the P2TR output key is public from the moment the coin was funded, a P2WPKH key from the moment the
+vault spend is broadcast.
+
+With the fee coin in the child (K3, as in C and E), the same conflict only removes the child. T stays valid and
+was mined with a new child, without a new grind.
 
 ## The fee coin
 
