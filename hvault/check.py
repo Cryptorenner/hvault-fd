@@ -8,6 +8,9 @@ A0, A, B, C, D, E, F = (s[k] for k in ('A0_control', 'A_baseline', 'B_ephemeral'
 F1, F2 = F['F1_hashlock_coin'], F['F2_vault_coin_child']
 G = s['G_repeated_eviction']; G1, G2, G3 = G['G1_one_coin'], G['G2_two_coins'], G['G3_anchor_route']
 H = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'relay.json')))
+IP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'scenario_i.json')
+I = json.load(open(IP))
+I1, I2 = I['I1_unconfirmed_funding'], I['I2_binding']
 checks = {
     'A0 mined': A0['accepted'] and A0['confirmations'] == 1,
     'A rejected': not A['accepted'],
@@ -46,6 +49,13 @@ checks = {
     'H re-attach reached B and C': None not in (H['H4_reattach']['s_to_B'], H['H4_reattach']['s_to_C']),
     'H mined on C, confirmed on all': H['H6_mined_on_C']['parent_in_block'] and H['H6_mined_on_C']['child_in_block']
         and all(v == 1 for v in H['H6_mined_on_C']['parent_confirmations'].values()),
+    'I1 unconfirmed v2 funding: package rejected (TRUC)': I1['unconfirmed']['funding_version'] == 2
+        and not I1['unconfirmed']['parent_in_mempool'] and any('TRUC-violation' in r for r in I1['unconfirmed']['reasons']),
+    'I1 same T accepted and mined after funding confirmed': I1['after_one_block_same_bytes']['package_msg'] == 'success'
+        and I1['after_one_block_same_bytes']['parent_confirmations'] == 1,
+    'I2 witness not reusable for a fee-paying variant': all(not I2[k]['allowed'] and 'script-verify' in (I2[k]['reason'] or '')
+        for k in ('v3_fee_inside', 'v2_fee_inside_no_anchor', 'v2_fee_inside_with_anchor')),
+    'I2 untouched T mined with child': I2['untouched_T_with_child']['parent_confirmations'] == 1,
 }
 bad = [k for k, ok in checks.items() if not ok]
 for k, ok in checks.items(): print(('ok   ' if ok else 'FAIL ') + k)

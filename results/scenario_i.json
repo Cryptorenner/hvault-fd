@@ -1,0 +1,40 @@
+{
+ "I1_unconfirmed_funding": {
+  "unconfirmed": {
+   "funding_version": 2,
+   "funding_in_mempool": true,
+   "package_msg": "transaction failed",
+   "reasons": [
+    "TRUC-violation, version=3 tx 2995d2e39011a24b8191334324c89c7c559bb5db43c02e362b670ecc000e684b (wtxid=909563a221749d1675954e64293ad68b285088b789b59e784239239de2232217) cannot spend from non-version=3 tx 71fab90b70ff8f1f9f0c6513aaaf4b2b93fbdce74dc58146875a90d213dc40c4 (wtxid=dea30139f19fcea9a2876d015d02e5b176780ca89c40f4e3bbbdcebabec4a929)",
+    "bad-txns-inputs-missingorspent"
+   ],
+   "parent_in_mempool": false,
+   "child_in_mempool": false
+  },
+  "after_one_block_same_bytes": {
+   "package_msg": "success",
+   "parent_in_mempool": true,
+   "child_in_mempool": true,
+   "parent_confirmations": 1
+  }
+ },
+ "I2_binding": {
+  "v3_fee_inside": {
+   "allowed": false,
+   "reason": "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation)"
+  },
+  "v2_fee_inside_no_anchor": {
+   "allowed": false,
+   "reason": "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation)"
+  },
+  "v2_fee_inside_with_anchor": {
+   "allowed": false,
+   "reason": "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation)"
+  },
+  "untouched_T_with_child": {
+   "package_msg": "success",
+   "parent_confirmations": 1
+  }
+ },
+ "node": "/Satoshi:32.1.0/"
+}

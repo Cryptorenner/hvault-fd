@@ -1,7 +1,7 @@
 # Fee-Decoupled Spends for Relayable Hash-Based Bitcoin Vaults
 
 **Draft for discussion. Not reviewed. Do not use with real funds.**
-Status: working draft v0.4, 5 December 2026 (v0.1 used a stand-in script; v0.2 uses a real hash-based vault; v0.3 adds fee-coin rules, section 3.1; v0.4 adds measured repeated eviction and multi-node relay, scenarios G and H). Author: CRYPTORENNER UG research draft (René Schönberger).
+Status: working draft v0.4, 5 December 2026 (v0.1 used a stand-in script; v0.2 uses a real hash-based vault; v0.3 adds fee-coin rules, section 3.1; v0.4 adds measured repeated eviction and multi-node relay, scenarios G and H; review fixes of 6 December 2026 add scenario I, confirmed funding and the re-grind question). Author: CRYPTORENNER UG research draft (René Schönberger).
 Type (if ever submitted as a BIP): Informational / wallet and policy convention. No consensus change.
 
 > Nobody outside the author has reviewed this text. Feedback, corrections and review are explicitly welcome.
@@ -41,7 +41,11 @@ second time. The overhead on the vault spend is 13 vB; the child adds 151 vB.
   forgery bound applies "only in between", while the spend is in flight. **[cited]** PQSB paper, section
   "Interpreting the security level", Dec. 2026.
 - PQSB code and paper do not discuss RBF, CPFP, anchors or package relay. **[verified]** full-text search of
-  `EspressoSystems/PQSB` for rbf, cpfp, anchor, bump, package, TRUC, P2A on 05.12.2026 (only false positives).
+  `EspressoSystems/PQSB` for rbf, cpfp, anchor, bump, package, TRUC, P2A on 05.12.2026 (only false positives),
+  repeated on 06.12.2026 at commit `bf36c86` with the same result.
+- PQSB is one-time as well: the paper's security statement assumes "each base key releases at most one
+  signature" (section 3), and the signer refuses a second spend of a lock because "it would show more openings".
+  **[cited]** PQSB paper; `docs/p2wsh.md` and `docs/pqsb-app.md` in `EspressoSystems/PQSB`, read 06.12.2026.
 
 ### 1.2 Why it matters
 
@@ -51,7 +55,13 @@ second time. The overhead on the vault spend is 13 vB; the child adds 151 vB.
    unconfirmed. A spend that waits in the mempool because its frozen fee is too low gives the forger more time,
    and the owner cannot react. **[assumption]** follows from the PQSB argument in 1.1.
 3. **Grind latency vs. fee timing.** PQSB-segwit at 91 bits takes about half an hour on an RTX 5090
-   **[cited]** PQSB README/paper. With a frozen fee the owner must guess the fee half an hour ahead.
+   **[cited]** PQSB paper. With a frozen fee the owner must guess the fee that far ahead. This point has become
+   weaker for the default level: the PQSB README (commit `bf36c86`, 06.12.2026) lists about a second on an RTX
+   5090 and about 73 s on a laptop GPU at 80 bits, and the authors announced a faster SegWit signer on
+   06.12.2026. At those speeds the owner can grind at broadcast time with the current fee. It still applies to
+   higher levels (88 bits: about 4 min on an RTX 5090, about 5 h on a laptop GPU) and to spends ground ahead of
+   time. Fast grinding does not allow re-grinding after broadcast: see point 1 and section 3, "Re-grinding
+   instead of a child".
 
 ## 2. Specification
 
@@ -62,12 +72,16 @@ A **fee-decoupled hash-vault spend (FD spend)** is a transaction T that spends a
    (keep-alive variant, 2b);
 3. contains exactly one P2A output, `scriptPubKey = OP_1 <0x4e73>` (BIP 433), with value 0 in variant 2a or
    at least the P2A dust threshold (240 sat) in variant 2b;
-4. keeps all other outputs (payment, change to a fresh vault, the scheme's own nonce outputs such as PQSB's
-   32-byte `OP_RETURN`) unchanged;
+4. keeps all other outputs (payment, change to a fresh vault, and any nonce output of the scheme, such as the
+   32-byte `OP_RETURN` in the PQSB paper; the PQSB implementation and this prototype vary nLockTime instead,
+   plus nSequence in PQSB and an 8-byte `OP_RETURN` here) unchanged;
 5. keeps the scheme's own rules for `nSequence` (BIP 68 disabled, as PQSB already does with
    `SEQ_NO_RELATIVE`) and `nLockTime`;
 6. is ground and signed by the scheme **once**. The wallet records "witness published" before broadcast
-   (as PQB's journal does) and never produces a second witness for the same lock.
+   (as PQB's journal does) and never produces a second witness for the same lock;
+7. spends a **confirmed** vault output. BIP 431 rule 2 forbids a TRUC transaction with an unconfirmed non-TRUC
+   ancestor, and rule 3 allows only one unconfirmed ancestor, so with an unconfirmed (v2 or v3) funding the child
+   C could not be added. **[cited]** BIP 431; **[verified]** scenario I1.
 
 A **fee child** C:
 
@@ -100,11 +114,13 @@ These are open for discussion and untested.
 |---|---|---|
 | One-time property | T is ground and witnessed once. All fee changes touch C only. | [verified] in prototype: T's wtxid unchanged across two child versions |
 | Forgery bound of the scheme | The anchor and v3 are just transaction content committed by the scheme's SIGHASH_ALL digest; they should not change the grind cost or forgery bound. | [assumption], needs the scheme authors' review |
-| TRUC size limits | PQSB-segwit spends measured at 1,060 and 1,120 vB on mainnet, bound 1,103 vB in the paper; TRUC parent limit is 10,000 vB. | [cited] PQSB docs; [cited] BIP 431 |
+| TRUC size limits | PQSB-segwit spends are about 1,060 to 1,076 vB with the current lock with pins; spends of the earlier lock without pins on mainnet were 1,120 to 1,130 vB; the paper bounds the 79-commitment lock at 1,103 vB. All far below the TRUC parent limit of 10,000 vB. | [cited] PQSB README and paper; [verified] mainnet spends via a public explorer, 06.12.2026; [cited] BIP 431 |
 | Txid malleability | SegWit txids exclude the witness, so a third party cannot change T's txid; C stays valid. | [verified] by construction of BIP 141; legacy excluded |
-| Anyone can spend the anchor | A stranger can attach a child, but under TRUC sibling eviction and RBF rules a replacement must pay more, so a stranger can only raise the package fee. | [cited] BIP 431/433 design; [verified] G3: an attacker's anchor child needed 3,850 sat against the owner's 3,800 and T confirmed, paid by him; [assumption] no new pinning vector for this case |
+| Anyone can spend the anchor | A stranger can attach his own child spending the anchor. It conflicts with the owner's child on the same input, so it is an ordinary replacement and must pay more; a stranger can only raise the package fee. TRUC limits his child to 1,000 vB and forbids it other unconfirmed parents, which bounds absolute-fee pinning (BIP 431). Sibling eviction only matters for a second child that spends another output of T (the payment), i.e. the recipient. | [cited] BIP 431/433 design; [verified] G3: an attacker's anchor child needed 3,850 sat against the owner's 3,800 and T confirmed, paid by him; [assumption] no new pinning vector for this case |
 | Fee-input sniping (quantum) | C's fee input is an ordinary ECDSA input. A quantum attacker could derive its key and double-spend it, evicting C. With the rules in 3.1 his transaction must pay more than C's whole fee, but the stolen coin covers almost all of it: his net cost is the replacement premium, 18 sat at 0.1 sat/vB incremental relay fee, while the owner loses the coin. The owner re-attaches a new child to the same T. Not removed. | [verified] regtest, scenarios C, E, G; relay of eviction and re-attach [verified] on four local regtest nodes (H) |
 | Repeated eviction (delay) | One recovered key per block keeps T out of every block: 20 of 20 blocks in G1, at 18 sat net per block for the attacker and 3,800 sat (one coin) per block for the owner. With the fee split over two coins and one key per block the attacker pays 2,018 sat per block (G2). T confirmed in the next block once he stopped. Whether a key can be recovered between re-attach and the next block is not measured. | [verified] regtest, single node (G); key-recovery race [assumption] |
+| Confirmed funding | T can only be broadcast with its child once the vault output is confirmed (BIP 431 rules 2 and 3). A lock funded and spent at once waits one block. | [verified] I1: rejected with `TRUC-violation` while the v2 funding was unconfirmed, the same bytes accepted and mined one block later |
+| Re-grinding instead of a child | A higher-fee version of T is a new message and in general opens other committed entries, which the scheme's bound does not cover (see 1.1). T's witness cannot be reused for a fee-paying variant. Faster grinding does not change this. How many bits a second opening costs depends on the layout; not computed here. | [cited] PQSB paper sec. 3, PQSB docs; [verified] I2: v3 and v2 variants with a fee, with or without anchor, all fail script verification |
 | Competing forged spend | A forger who finds T' must outbid T's package. With FD the owner can respond by bumping C; without FD the owner cannot respond at all. | [assumption] |
 | Pre-grinding | A zero-fee T can be ground days ahead (e.g. an emergency sweep to own cold storage) at a higher security level, because the fee is chosen at broadcast. | [assumption] use case, not measured |
 | Zero-fee parent eviction | Ephemeral-dust parents rely on package relay; peer support depends on node version (P2A spend standard since Core 28.0, ephemeral dust since Core 29.0). Between Core 32.1 nodes the package, a bump, an eviction and a re-attach all relayed over two hops, and T stayed in every mempool after its child was evicted. A node that connected later did not get T or its child. | [cited] Spark research 11.11.2026; [verified] H, four local regtest nodes, one Core version; real network and older versions not measured |
@@ -182,7 +198,7 @@ one recovered key per round, the attacker paid 2,018 sat net per block (5 of 5 b
 over k coins raises a one-key eviction to about (k-1)/k of the fee (arithmetic; only k = 1, 2 run). Replacing the
 child through the anchor instead (G3) got T confirmed, paid by the attacker. After the attacker stopped, T
 confirmed in the next block every time. **[verified]** regtest, Core 32.1. Not measured: whether a key can be
-recovered between the owner's re-attach (41 to 84 ms including signing) and the next block.
+recovered between the owner's re-attach (41 to 47 ms with one coin, 82 to 84 ms with two, including signing) and the next block.
 
 **Multi-node relay (scenario H, v0.4).** Four local Core 32.1 regtest nodes, A - B - C in a line, D late. The
 package reached C over two hops in 4.85 s, a bump in 4.68 s, an eviction sent from C reached A in 18.14 s with T
@@ -195,7 +211,7 @@ by mempool RBF rules), older node versions and the real network.
 
 ## 4. Prototype and results
 
-### 4.1 v0.2: real hash-based vault (this release)
+### 4.1 Real hash-based vault (since v0.2)
 
 Code: `hvault/` (own Python: vault script, secrets, witness, scenarios), `grinder/grind.c` (own C nonce search),
 `run.sh`. Bitcoin Core 32.1.0 (SHA256SUMS hash verified), regtest, `-minrelaytxfee` = 2 sat/vB to emulate a fee
@@ -236,6 +252,7 @@ Grinder rates measured on the box: Python 63,000 nonces/s; C 0.85 M nonces/s on 
 | F. Hash-locked fee input | hash-vault coin: child about 1,130 vB, TRUC limit hit; plain hashlock: coin taken by a third party without keys |
 | G. Repeated eviction (v0.4) | T delayed 20 of 20 blocks; attacker net 18 sat per block (one coin per child) or 2,018 sat (two coins); owner loses the evicted coin; anchor route confirms T |
 | H. Multi-node relay (v0.4) | 4 local nodes: package, bump, eviction, re-attach relayed over two hops in 2 to 18 s; late node got nothing; block on C confirmed T everywhere |
+| I. Preconditions and binding (review fixes) | I1: unconfirmed v2 funding, package rejected (`TRUC-violation`), accepted and mined after one block. I2: T's witness reused with a fee inside (v3 or v2, with or without anchor): all fail script verification; untouched T mined with its child |
 | N. Negative tests | Changed recipient: rejected (failed CHECKSIG, NULLFAIL). Out-of-range entry index: rejected (OP_VERIFY). Entry from another group: rejected (OP_EQUALVERIFY). Unchanged reference: accepted. |
 
 Cost of fee decoupling per spend: 1,102 + 151 = 1,253 vB versus 1,088 vB for the baseline, about 15% more at the same
@@ -275,7 +292,7 @@ four local regtest nodes, signet (no faucet without an account was found), any s
 
 - QSB paper and code (MIT): https://github.com/avihu28/Quantum-Safe-Bitcoin-Transactions (StarkWare blog 26.08.2026)
 - PQB whitepaper, code (MIT) and operating rules: https://github.com/fireblocks-labs/pqb (01.12.2026)
-- PQSB paper and code (no license file): https://github.com/EspressoSystems/PQSB (Dec. 2026)
+- PQSB paper and code (no license file): https://github.com/EspressoSystems/PQSB (Dec. 2026; re-read at commit bf36c86 on 06.12.2026)
 - BIP 431 (TRUC), BIP 433 (P2A), BIP 141, BIP 143, BIP 174: https://github.com/bitcoin/bips
 - Babbush et al., resource estimates for breaking elliptic curve keys, arXiv:2603.28846 (30.03.2026, revised
   15.04.2026)

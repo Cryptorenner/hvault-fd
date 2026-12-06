@@ -22,11 +22,12 @@ output in a v3 transaction and leave all fee handling to a child.
 | `hvault/hvtx.py` | minimal tx, ECDSA, BIP143 code, no dependencies |
 | `hvault/scenarios.py` | regtest scenarios A0, A, B, C, D, E, F, G, negative tests |
 | `hvault/relay.py` | scenario H: four local regtest nodes, relay of package, bump, eviction and re-attach |
+| `hvault/scenario_i.py` | scenario I: unconfirmed funding, and the witness cannot be reused for a fee-paying variant |
 | `hvault/check.py` | fails the run if any scenario result is off |
 | `hvault/grind_c.py`, `grinder/grind.c` | multithreaded nLockTime search with SHA-256 midstates |
 | `hvault/grind_py.py` | pure-Python reference search |
-| `results/` | `results.json`, `scenarios.json`, `relay.json`, `bench_demo.json` |
-| `proposal.md` | the convention (v0.2), security notes, open questions |
+| `results/` | `results.json`, `scenarios.json`, `relay.json`, `scenario_i.json`, `bench_demo.json` |
+| `proposal.md` | the convention (working draft v0.4), security notes, open questions |
 
 ```
 ./run.sh            # downloads Bitcoin Core 32.1, checks SHA256SUMS, builds the grinder, runs all scenarios
@@ -45,6 +46,8 @@ BENCH=1 ./run.sh    # also the slow demo-level benchmark
 | E fee coins without change (see below) | snipe with the stolen coin alone rejected (`insufficient fee`), with own money accepted at a loss of 800 sat for the attacker; new child in under 100 ms; bump from 3,000 to 18,000 sat by adding a coin; mined; no revealed key left unspent |
 | F hash-locked fee input | hash-vault coin: child about 1,130 vB, rejected (TRUC child limit 1,000 vB). Plain hashlock: preimage read from the mempool, 45,957 of 50,000 sat taken without any key |
 | negative | changed recipient, out-of-range index, entry from another group: all rejected |
+| I1 vault funding still unconfirmed (v2 wallet tx) | package [T, C] rejected: `TRUC-violation ... cannot spend from non-version=3 tx`; the same bytes of T accepted and mined one block later |
+| I2 T's witness reused for a fee-paying variant (v3 or v2, with or without anchor) | all rejected by script verification (`NULLFAIL`); the untouched T confirmed with its child |
 
 Vault spend 1,102 vB with anchor (+13 vB), child 151 vB: about 15% more block space than the baseline.
 Grinder on the test box (8 vCPU): C 5.84 M nonces/s, Python 63 k nonces/s.
@@ -57,7 +60,36 @@ Grinder on the test box (8 vCPU): C 5.84 M nonces/s, Python 63 k nonces/s.
 - The security bound relies on the PQSB paper's lemma; not re-derived here.
 - Regtest only. Relay was tested on four local regtest nodes of one Core version (v0.4, below), not on signet or a
   real network. No GPU grinder, no external review.
+- The vault output must be confirmed before T is broadcast. A TRUC transaction may not spend an unconfirmed
+  non-TRUC output, and a TRUC transaction with an unconfirmed parent may not have a child of its own (BIP 431,
+  rules 2 and 3). Measured in I1. A lock that is funded and spent right away therefore waits one block.
 - The fee child's input is still ordinary ECDSA. What that means and what we did about it is below.
+
+## Why not grind again with a higher fee?
+
+Grinding is getting fast: the PQSB README (commit `bf36c86`, read 6 December 2026) lists about a second on an
+RTX 5090 and about 73 s on a laptop GPU at 80 bits, and the PQSB authors announced a faster SegWit signer the same
+day. So why not replace T with a newly ground, higher-fee version (RBF) instead of using a child?
+
+Because the limit is not the grind time, it is the one-time secrets. A new version of T is a new message, so the
+signer will in general open other committed entries. The PQSB paper's security statement assumes that each one-time key
+releases at most one signature (section 3, "Assumption on Π"), and the PQSB signer refuses a second spend of a
+lock because "it would show more openings" (`docs/p2wsh.md` in their repository). Scenario I2 also shows that
+T's witness cannot be carried over to a version that pays a fee: every such variant fails script verification.
+How much a second opening costs in bits depends on the layout and is not computed here.
+
+What faster grinding does change: at 80 bits the owner can grind at broadcast time with the current fee, so
+guessing the fee long in advance matters less. Fee decoupling still covers what happens after broadcast (a fee
+floor or fee spike that rises while T waits) and spends that are ground ahead of time or at higher levels
+(88 bits: about 4 min on an RTX 5090, about 5 h on a laptop GPU, per the PQSB README table).
+
+## PQSB spends on mainnet
+
+The PQSB-segwit spends on mainnet that we looked at (6 December 2026) are nVersion 2, pay their fee inside the
+spend, have no anchor and were relayed normally, for example
+`3a237ee5f8c07b72d1b38d5dc213833016e1eb6d13da2702f80dd3b96d390bc9` (block 978,774, 1.0 sat/vB) and
+`a6551510f2984a99003ce644caf7f6e26e6167e599301cafc33f2b4ae1aedc5e` (block 979,008, 3.0 sat/vB). This repository
+does not touch mainnet; the convention here would change those spends to v3 with a P2A output and a child.
 
 ## The fee coin
 

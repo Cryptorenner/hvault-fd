@@ -21,6 +21,8 @@ for i in $(seq 30); do "$BITCOIN_BIN/bitcoin-cli" -regtest -datadir="$DATADIR" g
 (cd hvault && python3 scenarios.py) > results/scenarios.json
 # H: three extra regtest nodes in a line (A - B - C, D late), own datadirs under regtest-relay/, ports 18744-18747/18844-18847
 (cd hvault && python3 relay.py) > results/relay.json
+# I: unconfirmed funding (TRUC rule 2) and witness binding of nVersion, outputs and fee
+(cd hvault && python3 scenario_i.py) > results/scenario_i.json
 python3 hvault/summarize.py
 python3 hvault/check.py
 echo "scenarios done: results/scenarios.json"
